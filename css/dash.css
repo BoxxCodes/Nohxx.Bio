@@ -1,0 +1,115 @@
+/* ==========================================================================
+   dash.css — página do painel (nx.html). Usa a base de console.css.
+   ========================================================================== */
+
+body { overflow: hidden; }
+.bg .rain { opacity: 0.25; }
+
+.dash.term {
+  position: fixed; inset: 14px;
+  width: auto; height: auto;
+  transform: none; clip-path: none;
+  animation: dash-in 0.6s steps(12) both;
+}
+@keyframes dash-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+.dash .term__bar { gap: 10px; }
+.dash .term__bar .t-btn { height: 28px; }
+.dash .term__title #t-user { color: var(--white); }
+body.is-root .term__state { color: var(--black); background: var(--white); border-color: var(--white); }
+.dash__logout:hover { background: var(--danger) !important; border-color: var(--danger) !important; color: #000 !important; }
+
+.dash__tabs { flex: none; margin: 0; padding: 10px 14px; }
+.dash__main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 18px 24px; position: relative; z-index: 1; }
+.dash__main .ed__bar { top: 0; margin: 0 -18px 14px; padding: 10px 18px; }
+
+.dash__log {
+  flex: none; height: 132px; overflow-y: auto;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 12px;
+}
+.t-banner--sm { font-size: 6px !important; margin-bottom: 4px; opacity: 0.6; }
+
+/* ---------------- progresso de upload ---------------- */
+.t-uploads { display: grid; gap: 6px; margin-bottom: 10px; }
+.t-uploads:empty { display: none; }
+.up {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) 160px 4ch; align-items: center; gap: 10px;
+  padding: 8px 10px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+}
+.up .ic { width: 15px; height: 15px; }
+.up__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--white); }
+.up__bar { height: 6px; border: 1px solid var(--line-strong); }
+.up__bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--white) 0 5px, transparent 5px 7px); transition: width 0.2s; }
+.up__pct { text-align: right; color: var(--grey-3); font-variant-numeric: tabular-nums; }
+.up.is-done { border-color: var(--white); }
+.up.is-fail { border-color: var(--danger); color: var(--danger); }
+
+/* ---------------- zonas de soltar ---------------- */
+.drop {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.02) 0 8px, transparent 8px 16px);
+  color: var(--grey-3); font-size: 12px; letter-spacing: 0.08em;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.drop > .ic { width: 20px; height: 20px; }
+.drop .t-btn { height: 30px; }
+body.is-dragging [data-drop] { outline: 1px dashed var(--grey-2); outline-offset: 2px; }
+[data-drop].is-drag { border-color: var(--white) !important; outline: 2px solid var(--white) !important; background: rgba(255, 255, 255, 0.08) !important; color: var(--white); }
+
+.drag-veil {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  display: grid; place-items: end center; padding-bottom: 170px;
+  opacity: 0; transition: opacity 0.2s;
+}
+.drag-veil span { padding: 6px 12px; background: var(--white); color: var(--black); font-size: 11px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; }
+body.is-dragging .drag-veil { opacity: 1; }
+
+.ed__foot { display: grid; gap: 8px; margin-top: 10px; }
+.ed__foot > .t-btn { justify-self: start; margin-top: 0; }
+
+.ed__fsrow { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 6px; margin-top: 2px; border-top: 1px dashed var(--line); font-size: 12px; }
+.ed__fsrow .t-btn { height: 28px; margin: 0; }
+.ed__fs { display: inline-flex; align-items: center; gap: 6px; color: var(--grey-4); }
+.ed__fs .ic { width: 15px; height: 15px; }
+.ed__fs b { color: var(--white); }
+
+.ed__f--area { flex: 1 1 100%; width: auto; }
+.ed__f textarea {
+  width: 100%; padding: 8px; resize: vertical;
+  border: 1px solid var(--line); border-radius: 0; outline: 0;
+  background: #000; color: var(--white); font: 13px/1.5 var(--mono);
+}
+.ed__f textarea:focus { border-color: var(--white); }
+
+/* ---------------- perfil (música) ---------------- */
+.pf { display: grid; grid-template-columns: 200px 1fr; gap: 18px; }
+.pf__media { display: grid; gap: 8px; align-content: start; }
+.pf__cover {
+  position: relative; aspect-ratio: 1; overflow: hidden;
+  border: 1px solid var(--line-strong); background: #000;
+}
+.pf__cover img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.1); }
+.pf__hint {
+  position: absolute; inset: auto 0 0 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px; background: rgba(0, 0, 0, 0.75); font-size: 11px; color: var(--grey-4);
+}
+.pf__hint .ic { width: 14px; height: 14px; }
+.pf__media .t-btn { justify-content: center; }
+.pf__fields { display: grid; gap: 12px; align-content: start; }
+.pf__audio { display: grid; gap: 6px; }
+.pf__audio audio { width: 100%; height: 36px; filter: grayscale(1) invert(0.9); }
+
+
+@media (max-width: 760px) {
+  .dash.term { inset: 0; border: 0; }
+  .pf { grid-template-columns: 1fr; }
+  .pf__media { grid-template-columns: 120px 1fr; align-items: end; }
+  .dash__log { height: 96px; }
+  .up { grid-template-columns: auto minmax(0, 1fr) 4ch; }
+  .up__bar { display: none; }
+}

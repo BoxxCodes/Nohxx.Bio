@@ -1,223 +1,184 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Nohxx — perfil, links, setup e arquivos.">
+  <meta name="theme-color" content="#000000">
+  <title>N o h x x</title>
 
-    <title>N o h x x - Profile</title>
+  <link rel="icon" href="assets/svg/BoxCodes/boxcodes.svg" type="image/svg+xml">
 
-    <!---------- Icon ---------->
-    <link rel="icon" href="assets/svg/BoxCodes/boxcodes.svg" sizes="64x64" type="image/svg+xml">
+  <!-- Fontes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Rubik+Glitch&display=swap" rel="stylesheet">
 
-    <!--------- Fonts --------->
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Lexend+Giga:wght@100..900&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/icons.css">
+  <link rel="stylesheet" href="css/index.css">
 
-    <!--------- Styles --------->
-    <link rel="stylesheet" href="css/index.css">
-    <link rel="stylesheet" href="css/@media-index.css">
-    
-    <!--------- Scripts --------->
+  <!-- Scripts -->
+  <script src="scripts/icons.js" defer></script>
+  <script src="scripts/common.js" defer></script>
+  <script src="scripts/index.js" defer></script>
+  <script type="module" src="scripts/ascii/fx.js"></script>
+  <script type="module" src="scripts/live.js"></script>
+  <noscript><style>.gate { display: none; } .card { opacity: 1; transform: none; }</style></noscript>
+</head>
+<body data-title="N o h x x - Profile">
 
-    <script src="scripts/commonscripts.js" defer></script>
-    <script src="scripts/parallax.js" defer></script>
-    <script src="scripts/index.js" defer></script>
-    </head>
-    <body>
+  <!-- ===================== Tela de revelação ===================== -->
+  <div class="gate" id="gate" role="button" tabindex="0" aria-label="Clique para revelar o perfil">
+    <div class="gate__pulse pulse" id="gate-pulse" aria-hidden="true"></div>
+    <div class="gate__ui">
+<pre class="gate__logo" aria-hidden="true">███╗   ██╗ ██████╗ ██╗  ██╗██╗  ██╗██╗  ██╗
+████╗  ██║██╔═══██╗██║  ██║╚██╗██╔╝╚██╗██╔╝
+██╔██╗ ██║██║   ██║███████║ ╚███╔╝  ╚███╔╝
+██║╚██╗██║██║   ██║██╔══██║ ██╔██╗  ██╔██╗
+██║ ╚████║╚██████╔╝██║  ██║██╔╝ ██╗██╔╝ ██╗
+╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝</pre>
+      <p class="gate__cta"><span>[</span> CLICK TO REVEAL <span>]</span></p>
+      <p class="gate__hint">&gt; uplink pronto<span class="caret">_</span></p>
+      <ol class="gate__log" id="gate-log" aria-live="polite"></ol>
+      <div class="gate__bar" aria-hidden="true"><span id="gate-bar"></span></div>
+    </div>
+  </div>
 
-        <div id="blur-overlay" class="blur-overlay">
-            <p>Click here</p>
-          </div>
-          
-
-    <!---------- Background Video --------->
-    <video autoplay loop muted disablePictureInPicture id="background-video">
-        <source src="assets/backgrounds/within-monochrome.webm" type="video/webm">
+  <!-- ===================== Fundo ===================== -->
+  <div class="bg" aria-hidden="true">
+    <video autoplay loop muted playsinline disablepictureinpicture preload="auto">
+      <source src="assets/backgrounds/within-monochrome.webm" type="video/webm">
     </video>
+    <div class="rain"></div>
+  </div>
 
-    <!--------- Header --------->
-    <header>
-
-        <!-- Central icon/text -->
-        <div class="title-container">
-            <a href="index.html" class="title-link">
-                <img src="assets/svg/BoxCodes/boxcodes.svg" alt="icon" class="title-icon">
-                <span class="hover-text">BoxCodes</span>
-            </a>
-        </div>
-
-        <!-- Menu header -->
-        <div class="menu-header" id="menu-icon-header">
-            <img class="menu-icon-header" src="assets/svg/UI/menu.svg" alt="Menu">
-        </div>
-
-        <!-- About Buttom -->
-        <a href="javascript:void(0);" class="about-button">
-            <img src="assets/svg/UI/about.svg" alt="icon" class="about-icon">
-            <span class="about-b-text">About Us</span>
-        </a>
-    <div id="about-square" class="about-square">
-        <div class="overlay" id="overlay"></div>
-        <div class="square-content">
-            <button id="close-square" class="close-square">X</button>
-                <p><strong>BoxCodes</strong> é uma marca fictícia desenvolvida para o site de biografia, criado por Hawk. Este site é de uso livre e gratuito, sob as seguintes condições e licenças:</p>
-                <ul>
-                    <li><i><strong>Crédito e uso obrigatório de logo e nome da BoxCodes:</strong> O logo e o nome <strong>"BoxCodes"</strong> devem ser visivelmente atribuídos à marca quando usados em qualquer conteúdo gerado ou exibido publicamente.</i></li>
-                    <li><i><strong>Crédito ao criador:</strong> Sempre que o site ou qualquer conteúdo relacionado for utilizado, o criador Hawk deve ser creditado claramente, com a menção ao seu nome ou perfil, conforme a legislação de direitos autorais.</i></li>
-                    <li><i><strong>Proibição de cópia de Badges:</strong> Badges e ícones relacionados à BoxCodes são de propriedade exclusiva da marca e não devem ser copiados, alterados ou redistribuídos sem a devida autorização.</i></li>
-                    <li><i><strong>Licença de uso livre:</strong> O site BoxCodes oferece uma licença de uso livre, o que significa que o conteúdo pode ser acessado, visualizado e compartilhado sem custos, desde que as condições acima sejam atendidas. Leia e Concorde <strong><a id="license" target="_blank" href="LICENSE.md">Ver Licença CC BY-NC-SA</a></strong> e <strong><a id="license" href="LICENSE.md" download="LICENSE.md">Baixar Licença CC BY-NC-SA</a></strong>. Qualquer uso comercial do conteúdo da BoxCodes requer uma autorização prévia por escrito.</i></li>
-                    <li><i><strong>Distribuição e Modificação:</strong> A distribuição e modificação do conteúdo BoxCodes são permitidas, desde que as alterações não infrinjam as condições mencionadas e que a origem do conteúdo seja claramente identificada.</i></li>
-                    <li><i><strong>Responsabilidade do usuário:</strong> O usuário é responsável por garantir que o conteúdo obtido da BoxCodes seja utilizado de maneira ética e legal, respeitando as leis locais de propriedade intelectual e direitos autorais.</i></li>
-                </ul>
-                <p>Para mais informações sobre as licenças e direitos autorais, entre em contato com o criador através de nossa página de <strong>contato</strong>.</p>
-            </div>            
+  <!-- ===================== HUD ===================== -->
+  <header class="hud">
+    <div class="hud__left">
+      <a href="index.html" class="brand" aria-label="BoxCodes — início">
+        <img src="assets/svg/BoxCodes/boxcodes.svg" alt="">
+        <span>BOXCODES<small>// bio.sys</small></span>
+      </a>
     </div>
+    <div class="hud__clock" data-clock></div>
+    <div class="hud__right">
+      <button class="btn" data-about>
+        <i data-icon="circle-help"></i><span class="btn__label">About</span>
+      </button>
+      <button class="btn btn--icon" data-menu aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+        <i data-icon="menu"></i>
+      </button>
     </div>
-    </header>
+  </header>
 
-    <!--------- Content --------->
-    <main>
+  <!-- ===================== Menu lateral ===================== -->
+  <aside class="menu" id="menu" aria-hidden="true">
+    <div class="menu__head">
+      <span>// MENU</span>
+      <button class="x-btn" data-menu aria-label="Fechar menu"><i data-icon="x"></i></button>
+    </div>
+    <nav class="menu__list">
+      <a href="storage.html"><span>01</span><i data-icon="hard-drive-download"></i>My Storage</a>
+      <a href="configs.html"><span>02</span><i data-icon="cpu"></i>My Specs</a>
+      <a href="https://store.steampowered.com/wishlist/id/nohxx/" target="_blank" rel="noopener"><span>03</span><img src="assets/svg/Connections/steam.svg" alt="">My Wishlist</a>
+      <a href="https://github.com/BoxxCodes/Nohxx.bio" target="_blank" rel="noopener"><span>04</span><img src="assets/svg/Connections/github.svg" alt="">View Repository</a>
+    </nav>
+    <div class="menu__foot">
+      <p>&copy; <span data-year>2026</span> BoxCodes</p>
+      <p>WebBio <b>2.1.0</b></p>
+    </div>
+  </aside>
+  <div class="menu-shade" id="menu-shade"></div>
 
-    <!--------- Menu --------->  
-    <div class="menu-container" id="menu">
-        <ul class="menu-options">
-        <div class="menu">
-            <img class="menu-icon" src="assets/svg/UI/menu.svg" alt="Menu">
+  <!-- ===================== Conteúdo ===================== -->
+  <main class="stage">
+    <article class="card panel" id="card" data-tilt="4">
+      <div class="panel__bar">
+        <span class="panel__dots"><i></i><i></i><i></i></span>
+        <span><b>root@nohxx</b>:~/profile$</span>
+        <span class="sync" id="sync" data-tip="Nome e avatar vêm da Steam">STEAM SYNC <i></i></span>
+      </div>
+
+      <div class="panel__body">
+        <!-- Identidade -->
+        <section class="id">
+          <a class="avatar" id="avatar-link" href="https://steamcommunity.com/id/nohxx/" target="_blank" rel="noopener" data-status="offline" aria-label="Perfil Steam">
+            <img id="avatar" src="assets/avatar.gif" alt="Avatar de Nohxx" width="112" height="112">
+            <span class="avatar__scan"></span>
+          </a>
+
+          <div class="id__text">
+            <p class="id__tag">// IDENTITY_CONFIRMED</p>
+            <h1 class="id__name glitch" id="name" data-text="Nohxx">Nohxx</h1>
+            <p class="id__status"><i class="dot"></i><span id="status">offline</span><span class="sep">·</span><span id="since">steam</span></p>
+
+            <div class="badges">
+              <span class="badge" tabindex="0" data-tip="Early Access"><img src="assets/svg/Badges/EarlyAccess.svg" alt="Early Access"></span>
+              <span class="badge" id="owner-badge" tabindex="0" data-tip="Project Owner"><img src="assets/svg/Badges/OwnerBadge.svg" alt="Project Owner"></span>
+              <span class="badge" tabindex="0" data-tip="Main Dev"><img src="assets/svg/Badges/devbadge.svg" alt="Main Dev"></span>
             </div>
-                <li><a href="storage.html"><img src="assets/svg/others/manifest.svg">My Storage</a></li>
-                
-                <li><a href="https://store.steampowered.com/wishlist/id/nohxx/" target="_blank"><img src="assets/svg/Connections/steam.svg" alt="Steam Icon">My Wishlist</a></li>
+          </div>
+        </section>
 
-                <li><a href="https://github.com/BoxxCodes/Nohxx.bio" target="_blank"><img id="github-menu" src="assets/svg/Connections/github.svg" alt="GitHub Icon">View Repository</a></li>
+        <blockquote class="quote" id="quote">"Scientia te consumit, te corrodit, et lente te necat."</blockquote>
 
-                <p id="copyright">&copy; 2024 BoxCodes</p>
-                <p id="version">WebBio<i>-</i><b>1.2.4</b></p>
-            </ul>
-        </div>
-        <div class="overlay-menu" id="overlay-menu"></div>
+        <!-- Conexões -->
+        <nav class="links" aria-label="Conexões">
+          <a class="tile" href="https://steamcommunity.com/id/nohxx/" target="_blank" rel="noopener">
+            <span class="tile__idx">01</span><img src="assets/svg/Connections/steam.svg" alt=""><span class="tile__label">Steam</span><span class="tile__go"><i data-icon="external-link"></i></span>
+          </a>
+          <a class="tile" href="https://open.spotify.com/user/fsrbjqepr4fthw3mgh9owtdg5" target="_blank" rel="noopener">
+            <span class="tile__idx">02</span><img src="assets/svg/Connections/spotify.svg" alt=""><span class="tile__label">Spotify</span><span class="tile__go"><i data-icon="external-link"></i></span>
+          </a>
+          <a class="tile" href="https://discord.com/users/506966270466326558" target="_blank" rel="noopener">
+            <span class="tile__idx">03</span><img src="assets/svg/Connections/discord.svg" alt=""><span class="tile__label">Discord</span><span class="tile__go"><i data-icon="external-link"></i></span>
+          </a>
+          <a class="tile" href="https://github.com/felipe-schmitz" target="_blank" rel="noopener">
+            <span class="tile__idx">04</span><img src="assets/svg/Connections/github.svg" alt=""><span class="tile__label">GitHub</span><span class="tile__go"><i data-icon="external-link"></i></span>
+          </a>
+          <a class="tile tile--wide" href="configs.html">
+            <span class="tile__idx">05</span><i data-icon="cpu" class="tile__ic"></i><span class="tile__label">My Specs</span><span class="tile__go"><i data-icon="arrow-right"></i></span>
+          </a>
+        </nav>
 
-    <!--------- Main Square --------->
-    <div class="square">
-
-    <!--------- Rectangle 1 --------->
-
-    <div class="rectangle">
-        <img id="avatar" src="assets/avatar.gif">
-        <div class="name-effect">
-            <img src="assets/sparkles/rainbow.gif" alt="Name Effect">    
-        </div>
-
-        <p id="name">N o h x x</p>
-
-        <!-- Badges -->
-        <div class="badges-container">
-
-        <!-- Badge 1 -->
-        <div class="badge">
-          <div class="tooltip">Early Access</div>
-          <img id="b-slot1" src="assets/svg/Badges/EarlyAccess.svg" alt="Badge 1">
-        </div>
-
-        <!-- Badge 2 -->
-        <div class="badge">
-        <div class="tooltip">Project Owner</div>
-            <img id="b-slot2" src="assets/svg/Badges/OwnerBadge.svg" alt="Badge 2">
+        <!-- Player -->
+        <section class="player" aria-label="Player de música">
+          <img class="player__art" src="assets/audio-player/drowning.jpg" alt="Capa: Drowning">
+          <div class="player__main">
+            <div class="player__meta">
+              <div class="player__titles">
+                <a id="song-name" href="https://open.spotify.com/track/59xqg5ECo9VHh9L6CKL3Fs" target="_blank" rel="noopener">Drowning (slowed + reverb)</a>
+                <a id="artist-name" href="https://open.spotify.com/artist/6dJ1iY51ZgNt93gelvdF3k" target="_blank" rel="noopener">Vague003</a>
+              </div>
+              <span class="player__eq" id="eq" aria-hidden="true">▁▁▁▁▁▁▁▁</span>
             </div>
-
-        <!-- Badge 3 -->
-        <div class="badge">
-        <div class="tooltip">Main Dev</div>
-            <img id="b-slot3" src="assets/svg/Badges/devbadge.svg" alt="Badge 2">
-            </div>    
-         </div>
-
-                <p>"Scientia te consumit, te corrodit, et lente te necat."</p>
-
-        <div class="view-count-content">
-            <div class="tooltip">Views</div>
-            <img src="assets/svg/UI/view.svg" id="view-icon">
-            <span id="contador-visualizacoes">Loading</span>
-        </div>                                                                                       </div>
-            
-    <!--------- Rectangle 2 --------->
-    <div class="rectangle2">
-
-        <!-- Connection Buttoms -->
-        <div class="buttons-container">
-            <a href="https://steamcommunity.com/id/nohxx/" target="_blank" class="steam-button">
-            <img src="assets/svg/Connections/steam.svg" alt="Steam Logo">
-            <span class="button-text">Steam</span>
-            </a>
-
-            <a href="https://open.spotify.com/user/fsrbjqepr4fthw3mgh9owtdg5?si=2bf66da191ec464e" target="_blank" class="spotify-button">
-            <img src="assets/svg/Connections/spotify.svg" alt="Spotify Logo">
-            <span class="button-text">Spotify</span>
-            </a>
-
-            <a href="https://discord.com/users/506966270466326558" target="_blank" class="discord-button">
-            <img src="assets/svg/Connections/discord.svg" alt="Discord Logo">
-            <span class="button-text">Discord</span>
-            </a>
-
-            <a href="index.html" class="youtube-button">
-            <img src="assets/svg/Connections/youtube.svg" alt="Youtube Logo">
-            <span class="button-text">YouTube</span>
-            </a>
-
-            <a href="configs.html" class="cfg-button">
-            <img src="assets/svg/Connections/config.svg" alt="CFG Logo">
-            <span class="button-text">My Specs</span>
-            </a>
-
-        </div>
-        </div> 
-
-    <!--------- Audio Player --------->
-
-        <div class="music-player">
-
-            <!-- IMG Song -->
-            <div class="player-info">
-                <div class="album-art">
-                <img src="assets/audio-player/drowning.jpg" alt="Album Art">
-            </div>
-            
-            <!-- Song Info -->
-            <div class="song-info">
-                <a href="https://open.spotify.com/intl-pt/track/59xqg5ECo9VHh9L6CKL3Fs?si=8392ecb00a0541a6" target="_blank" id="song-name">Drowning</a>
-                <a href="https://open.spotify.com/intl-pt/artist/6dJ1iY51ZgNt93gelvdF3k?si=K_Qjc0Y7SaaCu-Lt3Rbk_Q" target="_blank" id="artist-name">Vague003</a>
-            </div>
-            </div>
-            
-            <!-- Progress Bar -->
-            <div class="progress-container">
-                <input type="range" id="progress-bar" class="progress-bar" value="0" max="100">
-            <div class="progress-time">
-                <span id="current-time">00:00</span>
-                <span id="total-time">00:00</span>
-            </div>
-            </div>
-            
-            <!-- Controls -->
-            <div class="controls">
-                <button id="play-btn" class="control-btn">
-                <img id="play-icon" src="assets/audio-player/play.svg">
-                <img id="pause-icon" src="assets/audio-player/pause.svg">
+            <input type="range" id="progress" class="range" value="0" min="0" max="100" step="0.1" aria-label="Progresso">
+            <div class="player__row">
+              <span class="player__time"><span id="current-time">00:00</span> / <span id="total-time">00:00</span></span>
+              <div class="player__controls">
+                <button id="play-btn" class="ctrl" aria-label="Tocar">
+                  <i data-icon="play" class="ctrl__play"></i>
+                  <i data-icon="pause" class="ctrl__pause"></i>
                 </button>
-                <div class="volume-control">
-                <button id="volume-btn" class="control-btn">
-                <img style="height: 34px; width: 34px; top: 2px;" src="assets/audio-player/volume.svg" alt="Volume Icon">
-                </button>
-                <div id="volume-slider-container" class="volume-slider-container">
-                <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="100" orient="vertical" />
+                <div class="vol" id="vol">
+                  <button id="mute-btn" class="ctrl ctrl--sm ih" type="button" aria-label="Mutar" aria-pressed="false"><i data-icon="volume"></i></button>
+                  <input type="range" id="volume" class="range range--vol" min="0" max="100" value="35" aria-label="Volume">
                 </div>
-                </div>
+              </div>
             </div>
-        </div>         
-    </div>
-    </main>
+          </div>
+        </section>
+
+        <footer class="card__foot">
+          <span class="ih" data-ih data-tip="Visitas totais"><i data-icon="eye"></i> <b id="views">—</b> views</span>
+          <span>[space] play · [←/→] 5s</span>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <audio id="audio" src="assets/audio-player/drowning.opus" preload="metadata" loop></audio>
 </body>
 </html>

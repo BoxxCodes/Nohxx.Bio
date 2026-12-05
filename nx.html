@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <title>nohxx@ctrl</title>
+
+  <link rel="icon" href="assets/svg/BoxCodes/boxcodes.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Rubik+Glitch&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/icons.css">
+  <link rel="stylesheet" href="css/console.css">
+  <link rel="stylesheet" href="css/dash.css">
+
+  <script src="scripts/icons.js" defer></script>
+  <script src="scripts/common.js" defer></script>
+  <script type="module" src="scripts/ascii/fx.js"></script>
+  <script type="module" src="scripts/dash.js"></script>
+</head>
+<body data-title="nohxx@ctrl">
+
+  <div class="bg" aria-hidden="true"><div class="rain"></div></div>
+
+  <div class="dash term">
+    <div class="term__bar">
+      <span class="term__title"><i data-icon="terminal" class="is-active"></i><b>nohxx@ctrl</b>:~/panel — <span id="t-user">…</span></span>
+      <span class="term__state" id="t-state">AUTH</span>
+      <a class="t-btn ih" href="index.html" target="_blank" rel="noopener"><i data-icon="home"></i><span>site</span></a>
+      <button class="t-btn ih dash__logout" id="t-logout" type="button"><i data-icon="logout"></i><span>logout</span></button>
+    </div>
+
+    <nav class="t-tabs dash__tabs" id="t-tabs"></nav>
+
+    <main class="dash__main" id="t-main">
+      <p class="t-dim">&gt; inicializando<span class="caret">_</span></p>
+    </main>
+
+    <section class="dash__log" id="t-log" aria-label="Log">
+      <div class="term__out" id="t-out" aria-live="polite"></div>
+    </section>
+
+    <form class="term__cmd" id="t-cmd" autocomplete="off">
+      <label for="t-cmd-in"><b>root@nohxx</b>:~$</label>
+      <input id="t-cmd-in" spellcheck="false" placeholder="help">
+    </form>
+  </div>
+
+  <div class="drag-veil" aria-hidden="true"><span>solte em uma área marcada</span></div>
+</body>
+</html>

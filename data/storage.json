@@ -1,0 +1,22 @@
+{
+  "sections": [
+    {
+      "title": "~/storage",
+      "tag": "/cfg",
+      "files": [
+        { "name": "autoexec.cfg", "desc": "CFG · executa ao abrir o jogo", "icon": "file", "download": "assets/files/autoexec.cfg", "filename": "autoexec.cfg", "link": "assets/files/autoexec.txt", "linkLabel": "View" },
+        { "name": "nohxx.cfg", "desc": "CFG · configuração pessoal", "icon": "file", "download": "assets/files/nohxx.cfg", "filename": "nohxx.cfg", "link": "assets/files/nohxx.txt", "linkLabel": "View" },
+        { "name": "treino.cfg", "desc": "CFG · servidor de treino", "icon": "file", "download": "assets/files/treino.cfg", "filename": "treino.cfg", "link": "assets/files/treino.txt", "linkLabel": "View" }
+      ]
+    },
+    {
+      "title": "~/storage",
+      "tag": "/tools",
+      "files": [
+        { "name": "Steam Achievement Manager 7.0.37", "desc": "RAR · código aberto", "icon": "zip", "download": "assets/files/SteamAchievementManager-7.0.37.rar", "filename": "SteamAchievementManager-7.0.37.rar", "link": "https://github.com/gibbed/SteamAchievementManager", "linkLabel": "Source" },
+        { "name": "CreamInstaller 4.10.0", "desc": "ZIP · link externo (SourceForge)", "icon": "exe", "download": "https://sourceforge.net/projects/creaminstaller.mirror/files/v4.10.0/CreamInstaller.zip/download", "filename": "", "link": "https://www.youtube.com/watch?v=ipbj0hT2fu4", "linkLabel": "How to" },
+        { "name": "Boost CS:GO", "desc": "RAR · pacote de otimização", "icon": "zip", "download": "assets/files/BOOST%20CSGO.rar", "filename": "Boost-CSGO.rar", "link": "https://www.youtube.com/watch?v=Hdt3Ex5VTpc&t=2s", "linkLabel": "How to" }
+      ]
+    }
+  ]
+}
