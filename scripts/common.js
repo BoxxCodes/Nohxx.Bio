@@ -63,10 +63,10 @@
         <button class="x-btn" data-close aria-label="Fechar"><i data-icon="x"></i></button>
       </div>
       <div class="panel__body">
-        <p><strong>BoxCodes</strong> é uma marca fictícia desenvolvida para o site de biografia, criado por Hawk. Este site é de uso livre e gratuito, sob as seguintes condições e licenças:</p>
+        <p><strong>BoxCodes</strong> é uma marca fictícia desenvolvida para o site de biografia, criado por Felipe Schmitz. Este site é de uso livre e gratuito, sob as seguintes condições e licenças:</p>
         <ul>
           <li><strong>Crédito e uso obrigatório de logo e nome da BoxCodes:</strong> o logo e o nome <strong>"BoxCodes"</strong> devem ser visivelmente atribuídos à marca quando usados em qualquer conteúdo gerado ou exibido publicamente.</li>
-          <li><strong>Crédito ao criador:</strong> sempre que o site ou qualquer conteúdo relacionado for utilizado, o criador Hawk deve ser creditado claramente, com a menção ao seu nome ou perfil, conforme a legislação de direitos autorais.</li>
+          <li><strong>Crédito ao criador:</strong> sempre que o site ou qualquer conteúdo relacionado for utilizado, o criador Felipe Schmitz deve ser creditado claramente, com a menção ao seu nome ou perfil, conforme a legislação de direitos autorais.</li>
           <li><strong>Proibição de cópia de Badges:</strong> badges e ícones relacionados à BoxCodes são de propriedade exclusiva da marca e não devem ser copiados, alterados ou redistribuídos sem a devida autorização.</li>
           <li><strong>Licença de uso livre:</strong> o conteúdo pode ser acessado, visualizado e compartilhado sem custos, desde que as condições acima sejam atendidas. Leia e concorde: <a href="LICENSE.md" target="_blank" rel="noopener">ver licença CC BY-NC-SA</a> · <a href="LICENSE.md" download="LICENSE.md">baixar licença</a>. Qualquer uso comercial requer autorização prévia por escrito.</li>
           <li><strong>Distribuição e Modificação:</strong> permitidas, desde que as alterações não infrinjam as condições mencionadas e que a origem do conteúdo seja claramente identificada.</li>
@@ -114,7 +114,24 @@
   function setupRain() {
     const host = $(".bg .rain");
     if (!host) return;
-    const go = () => window.asciiFX.mount(host, "greyRain", { px: 15 });
+    // o ponteiro empurra as gotas (posição em 0..1 do host; a peça suaviza o movimento)
+    const state = { mx: 0.5, my: 0.5, active: 0 };
+    if (!reduceMotion) {
+      let idle = 0;
+      window.addEventListener("pointermove", (e) => {
+        const r = host.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        state.mx = (e.clientX - r.left) / r.width;
+        state.my = (e.clientY - r.top) / r.height;
+        state.active = 1;
+        // no toque, o desvio some sozinho pouco depois de soltar o dedo
+        clearTimeout(idle);
+        if (e.pointerType !== "mouse") idle = setTimeout(() => (state.active = 0), 900);
+      }, { passive: true });
+      document.documentElement.addEventListener("mouseleave", () => (state.active = 0));
+      window.addEventListener("blur", () => (state.active = 0));
+    }
+    const go = () => window.asciiFX.mount(host, "greyRain", { px: 15, state });
     if (window.asciiFX) go();
     else window.addEventListener("asciifx:ready", go, { once: true });
   }
@@ -166,7 +183,27 @@
     $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
   }
 
-  window.Nohxx = { scramble, $, $$, reduceMotion };
+  /* ---------- aberta dentro da camada da index (música continua tocando lá) ---------- */
+  let embedded = false;
+  try { embedded = window.parent !== window && window.parent.location.origin === location.origin && /[?&]embed=1/.test(location.search); } catch {}
+  if (embedded) document.documentElement.classList.add("is-embedded");
+
+  function setupEmbedded() {
+    if (!embedded) return;
+    const tell = (nx) => window.parent.postMessage({ nx }, location.origin);
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href="index.html"]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      tell("home");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest?.("input, textarea, button, a, [contenteditable]") || document.querySelector(".modal.is-open")) return;
+      if (e.code === "Space") { e.preventDefault(); tell("toggle-audio"); }
+    });
+  }
+
+  window.Nohxx = { scramble, $, $$, reduceMotion, embedded };
 
   document.addEventListener("DOMContentLoaded", () => {
     animateTitle(document.body.dataset.title || "N o h x x");
@@ -176,5 +213,6 @@
     setupRain();
     setupTilt();
     setupYear();
+    setupEmbedded();
   });
 })();

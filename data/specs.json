@@ -1,4 +1,5 @@
 {
+  "showBench": true,
   "sections": [
     {
       "title": "HARDWARE",
@@ -6,16 +7,46 @@
       "meta": "8C/16T · 32GB",
       "wide": true,
       "items": [
-        { "k": "CPU", "v": "AMD Ryzen 7 5800X3D" },
-        { "k": "GPU", "v": "Zotac RTX 5070 Solid OC" },
-        { "k": "Motherboard", "v": "ASUS TUF Gaming B550M-Plus" },
-        { "k": "RAM", "v": "32 GB (4×8) XPG DDR4 3200MHz" },
-        { "k": "Storage", "v": "M.2 NVMe XPG GAMMIX S41 512GB" },
-        { "k": "", "v": "SSD Kingston A400 240GB" },
-        { "k": "PSU", "v": "XPG Pylon 650W" },
-        { "k": "Water Cooler", "v": "MSI MAG 360mm" },
-        { "k": "Case", "v": "Superframe Drakor" },
-        { "k": "OS", "v": "Windows 11 Home" }
+        {
+          "k": "CPU",
+          "v": "AMD Ryzen 7 5800X3D"
+        },
+        {
+          "k": "GPU",
+          "v": "Zotac RTX 5070 Solid OC"
+        },
+        {
+          "k": "Motherboard",
+          "v": "ASUS TUF Gaming B550M-Plus"
+        },
+        {
+          "k": "RAM",
+          "v": "32 GB (4×8) XPG DDR4 3200MHz"
+        },
+        {
+          "k": "Storage",
+          "v": "M.2 NVMe XPG GAMMIX S41 512GB"
+        },
+        {
+          "k": "",
+          "v": "SSD Kingston A400 240GB"
+        },
+        {
+          "k": "PSU",
+          "v": "XPG Pylon 650W"
+        },
+        {
+          "k": "Water Cooler",
+          "v": "MSI MAG 360mm"
+        },
+        {
+          "k": "Case",
+          "v": "Superframe Drakor"
+        },
+        {
+          "k": "OS",
+          "v": "Windows 11 Home"
+        }
       ]
     },
     {
@@ -24,12 +55,30 @@
       "meta": "I/O",
       "wide": false,
       "items": [
-        { "k": "Monitor", "v": "Samsung Odyssey G30 · 144Hz" },
-        { "k": "Keyboard", "v": "Attack Shark K86" },
-        { "k": "Mouse", "v": "Attack Shark V3 Pro" },
-        { "k": "Mousepad", "v": "HyperX 900×400 mm" },
-        { "k": "Headset", "v": "HyperX Cloud II" },
-        { "k": "Microphone", "v": "Fifine USB" }
+        {
+          "k": "Monitor",
+          "v": "Samsung Odyssey G30 · 144Hz"
+        },
+        {
+          "k": "Keyboard",
+          "v": "Attack Shark K86"
+        },
+        {
+          "k": "Mouse",
+          "v": "Attack Shark V3 Pro"
+        },
+        {
+          "k": "Mousepad",
+          "v": "HyperX 900×400 mm"
+        },
+        {
+          "k": "Headset",
+          "v": "HyperX Cloud II"
+        },
+        {
+          "k": "Microphone",
+          "v": "Fifine USB"
+        }
       ]
     },
     {
@@ -38,12 +87,30 @@
       "meta": "convars",
       "wide": false,
       "items": [
-        { "k": "Sensitivity", "v": "1.5" },
-        { "k": "Zoom Sensitivity", "v": "1.2" },
-        { "k": "m_yaw", "v": "0.022" },
-        { "k": "fps_max", "v": "500" },
-        { "k": "Viewmodel FOV", "v": "68" },
-        { "k": "Viewmodel Offset", "v": "X 2.5 · Y 1.5 · Z -1" }
+        {
+          "k": "Sensitivity",
+          "v": "1.5"
+        },
+        {
+          "k": "Zoom Sensitivity",
+          "v": "1.2"
+        },
+        {
+          "k": "m_yaw",
+          "v": "0.022"
+        },
+        {
+          "k": "fps_max",
+          "v": "500"
+        },
+        {
+          "k": "Viewmodel FOV",
+          "v": "68"
+        },
+        {
+          "k": "Viewmodel Offset",
+          "v": "X 2.5 · Y 1.5 · Z -1"
+        }
       ]
     },
     {
@@ -52,23 +119,74 @@
       "meta": "1440×1080 · 4:3",
       "wide": true,
       "items": [
-        { "k": "Aspect Ratio", "v": "4:3" },
-        { "k": "Resolution", "v": "1440×1080" },
-        { "k": "Display Mode", "v": "Fullscreen Windowed" },
-        { "k": "Refresh Rate", "v": "144Hz" },
-        { "k": "Boost Player Contrast", "v": "Disabled" },
-        { "k": "V-Sync", "v": "Disabled" },
-        { "k": "NVIDIA Reflex", "v": "Enabled" },
-        { "k": "MSAA", "v": "2x MSAA" },
-        { "k": "Global Shadow Quality", "v": "Very High" },
-        { "k": "Dynamic Shadows", "v": "All" },
-        { "k": "Model / Texture Detail", "v": "High" },
-        { "k": "Texture Filtering", "v": "Anisotropic 16x" },
-        { "k": "Shader Detail", "v": "High" },
-        { "k": "Particle Detail", "v": "High" },
-        { "k": "Ambient Occlusion", "v": "High" },
-        { "k": "HDR", "v": "Performance" },
-        { "k": "FidelityFX Super Resolution", "v": "Disabled" }
+        {
+          "k": "Aspect Ratio",
+          "v": "4:3"
+        },
+        {
+          "k": "Resolution",
+          "v": "1440×1080"
+        },
+        {
+          "k": "Display Mode",
+          "v": "Fullscreen Windowed"
+        },
+        {
+          "k": "Refresh Rate",
+          "v": "144Hz"
+        },
+        {
+          "k": "Boost Player Contrast",
+          "v": "Disabled"
+        },
+        {
+          "k": "V-Sync",
+          "v": "Disabled"
+        },
+        {
+          "k": "NVIDIA Reflex",
+          "v": "Enabled"
+        },
+        {
+          "k": "MSAA",
+          "v": "2x MSAA"
+        },
+        {
+          "k": "Global Shadow Quality",
+          "v": "Very High"
+        },
+        {
+          "k": "Dynamic Shadows",
+          "v": "All"
+        },
+        {
+          "k": "Model / Texture Detail",
+          "v": "High"
+        },
+        {
+          "k": "Texture Filtering",
+          "v": "Anisotropic 16x"
+        },
+        {
+          "k": "Shader Detail",
+          "v": "High"
+        },
+        {
+          "k": "Particle Detail",
+          "v": "High"
+        },
+        {
+          "k": "Ambient Occlusion",
+          "v": "High"
+        },
+        {
+          "k": "HDR",
+          "v": "Performance"
+        },
+        {
+          "k": "FidelityFX Super Resolution",
+          "v": "Disabled"
+        }
       ]
     }
   ]

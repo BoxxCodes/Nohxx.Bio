@@ -19,7 +19,8 @@ service cloud.firestore {
       allow read: if name in ['specs', 'storage', 'profile'];
       allow write: if isAdmin() && (
         (name in ['specs', 'storage']
-          && request.resource.data.keys().hasOnly(['sections', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['sections', 'updatedAt', 'showBench'])
+          && (!('showBench' in request.resource.data) || request.resource.data.showBench is bool)
           && request.resource.data.sections is list
           && request.resource.data.sections.size() <= 30) ||
         (name == 'profile'

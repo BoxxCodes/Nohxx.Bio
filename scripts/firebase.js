@@ -40,8 +40,8 @@ export async function loadDefault(name) {
   return r.json();
 }
 
-export function saveSite(name, sections) {
-  return setDoc(doc(db, "site", name), { sections, updatedAt: serverTimestamp() });
+export function saveSite(name, sections, extra = {}) {
+  return setDoc(doc(db, "site", name), { sections, ...extra, updatedAt: serverTimestamp() });
 }
 
 /** Perfil (descrição + música): site/profile, com reserva em data/profile.json. */

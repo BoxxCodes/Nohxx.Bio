@@ -4,6 +4,7 @@
 import { signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { loadSite, loadDefault, saveSite, loadProfile, saveProfile, readViews, resetViews } from "./firebase.js";
 import { uploadFile, fileMeta, resolveUrl, deleteFile, isFs, fmtSize, MAX_SIZE } from "./files.js";
+import { loadDb, computeBench, brandLogo, brandName } from "./bench.js";
 import { auth, authReady, wait, esc, icon, userLabel, verifyAdmin, createTerm, BANNER } from "./term.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -242,20 +243,27 @@ async function openEditor(name) {
   main.innerHTML = `<p class="t-dim">carregando ${name}…</p>`;
   const data = await term.task(`lendo site/${name}`, loadSite(name));
   const ed = { name, schema, sections: structuredClone(data.sections || []), dirty: false, trash: [] };
+  // specs: o bloco de score só aparece na página se estiver ligado aqui
+  if (name === "specs") ed.extra = { showBench: data.showBench !== false };
   current = ed;
 
   ed.render = () => {
     main.innerHTML = `
       ${toolbar(schema.title, `${ed.sections.length} seções`, ed.dirty, schema.page, `<button class="t-btn ih" data-act="add-section">${icon("plus")}<span>seção</span></button>
         <button class="t-btn ih" data-act="defaults">${icon("refresh-cw")}<span>padrão</span></button>`)}
+      ${name === "specs" ? `<div class="ed__bench">
+        <label class="t-switch"><input type="checkbox" data-bench-show ${ed.extra.showBench ? "checked" : ""}><span class="t-switch__ui" aria-hidden="true"></span><span>exibir o bloco <b>Score</b> na página My Specs</span></label>
+        <div class="ed__detect" id="ed-detect" aria-live="polite"></div>
+      </div>` : ""}
       ${ed.sections.map((s, i) => sectionHTML(schema, s, i, ed.sections.length)).join("")}`;
+    if (name === "specs") detectParts(ed);
     if (schema.uploads) ed.sections.forEach((_, i) => registerSectionDrop(ed, i));
     hydrateFsMeta();
   };
 
   ed.save = async () => {
     try {
-      await term.task(`gravando site/${name}`, saveSite(name, ed.sections));
+      await term.task(`gravando site/${name}`, saveSite(name, ed.sections, ed.extra));
       ed.dirty = false;
       await purge(ed);
       ed.render();
@@ -264,10 +272,19 @@ async function openEditor(name) {
   };
 
   main.oninput = (e) => {
+    const sw = e.target.closest("[data-bench-show]");
+    if (sw && ed.extra) {
+      if (ed.extra.showBench === sw.checked) return;
+      ed.extra.showBench = sw.checked;
+      term.print(`<span class="t-dim">score na página: ${sw.checked ? "visível" : "oculto"} (salve para publicar)</span>`);
+      markDirty(ed);
+      return;
+    }
     const el = e.target.closest("[data-path]");
     if (!el) return;
     setPath(ed.sections, el.dataset.path, el.type === "checkbox" ? el.checked : el.value);
     markDirty(ed);
+    if (name === "specs") detectParts(ed);
   };
   main.onchange = main.oninput;
 
@@ -307,6 +324,25 @@ async function openEditor(name) {
   };
 
   ed.render();
+}
+
+/* Mostra, enquanto edita, qual CPU/GPU o score vai reconhecer e com que nota. */
+let detectTimer = 0;
+function detectParts(ed) {
+  clearTimeout(detectTimer);
+  detectTimer = setTimeout(async () => {
+    const box = $("#ed-detect");
+    if (!box) return;
+    try {
+      const r = computeBench({ sections: ed.sections }, await loadDb());
+      const row = (p, label) => p.match
+        ? `<span class="det is-ok">${brandLogo(p.brand, "det__logo")}<b>${label}</b> ${esc(p.match.name)} <i>${p.score}/1000</i></span>`
+        : `<span class="det is-miss">${brandLogo(p.brand, "det__logo")}<b>${label}</b> ${p.text ? `"${esc(p.text)}" não reconhecida${p.brand ? " · marca " + brandName(p.brand) : ""}` : "sem item " + label}</span>`;
+      box.innerHTML = `<span class="t-dim">score automático:</span> ${row(r.gpu, "GPU")} ${row(r.cpu, "CPU")}${r.total != null ? ` <span class="det"><b>GERAL</b> <i>${r.total}/1000</i></span>` : ""}`;
+    } catch {
+      box.innerHTML = `<span class="t-dim">score automático indisponível.</span>`;
+    }
+  }, 150);
 }
 
 function registerSectionDrop(ed, i) {

@@ -81,11 +81,15 @@ export function pulseRings(cols, rows, state = { energy: 0 }) {
 
 /* ─────────────────────────────────────────────────────────────────────────────
  * grey-rain: chuva digital (estilo Matrix) em tons de cinza, cabeça branca.
+ * Interativa: as gotas se desviam do ponteiro (state.mx / state.my, 0..1 do
+ * host; state.active 0/1), como água abrindo em volta de um guarda-chuva,
+ * e as letras perto dele acendem.
  * ──────────────────────────────────────────────────────────────────────────── */
-export function greyRain(cols, rows, { density = 0.55, seed = 3 } = {}) {
+export function greyRain(cols, rows, { density = 0.55, seed = 3, state = null } = {}) {
   // só ASCII: glifos japoneses ficam largos em várias fontes mono e quebram a grade
   const ASCII = "01<>=+*:;|/\\[]{}#$%&7395ZXCVBNMQWERTYUIOPLKJHGFDSA";
-  const meta = { slug: "grey-rain", name: "Grey Rain", cols, rows, fps: 20, palette: PAL };
+  const meta = { slug: "grey-rain", name: "Grey Rain", cols, rows, fps: 30, palette: PAL };
+  const R = Math.max(6, Math.min(14, cols / 14)); // raio do desvio, em colunas
 
   function create() {
     const g = new Grid(cols, rows);
@@ -97,7 +101,23 @@ export function greyRain(cols, rows, { density = 0.55, seed = 3 } = {}) {
       drops.push({ x, speed: 5 + r() * 16, len: 6 + Math.floor(r() * 22), off: r() * 300, gap: Math.floor(r() * rows) });
     }
     const glyph = (x, y, k) => ASCII[Math.floor(hash(x, y, k) * ASCII.length)];
+
+    // ponteiro suavizado dentro da peça (o mouse chega aos saltos; aqui ele desliza)
+    let px = cols / 2, py = rows / 2, power = 0, lastT = 0, seen = false;
+
     return (t) => {
+      const dt = Math.min(0.1, Math.max(0, t - lastT));
+      lastT = t;
+      if (state) {
+        const tx = state.mx * cols, ty = state.my * rows;
+        if (!seen && state.active) { px = tx; py = ty; seen = true; }
+        const k = 1 - Math.exp(-dt * 14);
+        px += (tx - px) * k;
+        py += (ty - py) * k;
+        power += ((state.active ? 1 : 0) - power) * (1 - Math.exp(-dt * 5));
+      }
+      const live = power > 0.01;
+
       g.clear();
       for (const d of drops) {
         const span = rows + d.len + d.gap;
@@ -107,7 +127,18 @@ export function greyRain(cols, rows, { density = 0.55, seed = 3 } = {}) {
           if (y < 0 || y >= rows) continue;
           const f = 1 - i / d.len;
           const k = Math.floor(t * (i === 0 ? 16 : 2)) + i * 3;
-          g.set(d.x, y, glyph(d.x, y, k), i === 0 ? key(1) : key(0.1 + f * 0.55));
+          let x = d.x, lift = 0;
+          if (live) {
+            const dx = d.x + 0.5 - px, dy = (y + 0.5 - py) * CELL * 0.55;
+            const dist = Math.hypot(dx, dy);
+            if (dist < R) {
+              const near = 1 - dist / R;                       // 0 na borda, 1 no centro
+              const side = Math.abs(dx) < 0.5 ? (hash(d.x, 0, 1) < 0.5 ? -1 : 1) : Math.sign(dx);
+              x = d.x + side * Math.round(near * near * R * 0.9 * power);
+              lift = near * 0.55 * power;                       // letras perto do cursor acendem
+            }
+          }
+          g.set(x, y, glyph(d.x, y, k + (lift > 0.2 ? Math.floor(t * 20) : 0)), i === 0 ? key(1) : key(Math.min(1, 0.1 + f * 0.55 + lift)));
         }
       }
       return g.frame();

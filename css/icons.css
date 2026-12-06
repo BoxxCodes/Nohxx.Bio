@@ -174,3 +174,8 @@
 @keyframes ic-folder { 50% { transform: rotate(-4deg) translateY(-1px); } }
 .ih:is(:hover, :focus-visible) .ic-folder-open [data-v], .is-drag .ic-folder-open [data-v] { animation: ic-folder 0.5s ease-in-out; }
 .ih:is(:hover, :focus-visible) .ic-home [data-v] { animation: ic-draw 0.4s ease-out both; }
+
+/* gauge — ponteiro varre do zero até o fim e volta */
+.ic-gauge [data-v="NEEDLE"] { transform-origin: 12px 14px; transform-box: view-box; }
+.ih:is(:hover, :focus-visible) .ic-gauge [data-v="NEEDLE"] { animation: ic-needle 0.7s ease-in-out; }
+@keyframes ic-needle { 0% { transform: rotate(0); } 35% { transform: rotate(-95deg); } 75% { transform: rotate(18deg); } 100% { transform: rotate(0); } }

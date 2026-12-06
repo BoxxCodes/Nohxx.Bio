@@ -15,7 +15,7 @@
 
   /* ======================================================================
      Steam: nome, avatar e status vêm de data/steam.json, que a GitHub
-     Action (.github/workflows/steam-sync.yml) atualiza a cada 3 horas.
+     Action (.github/workflows/steam-sync.yml) atualiza a cada 5 minutos.
      ====================================================================== */
   function loadSteam() {
     return fetch("data/steam.json", { cache: "no-cache" })
@@ -33,28 +33,60 @@
     });
   }
 
-  async function applySteam(steam) {
+  const STATUS_LABEL = { online: "online", away: "ausente", busy: "ocupado", "in-game": "jogando", offline: "offline" };
+
+  /** Atualiza só o que muda com o tempo (status, nome, selo de sync). */
+  function applyStatus(steam) {
     const sync = $("#sync");
-    sync.classList.add(steam.ok ? "is-ok" : "is-fail");
+    sync.classList.toggle("is-ok", !!steam.ok);
+    sync.classList.toggle("is-fail", !steam.ok);
     sync.dataset.tip = steam.ok
-      ? `Sincronizado com a Steam${steam.updated ? " em " + new Date(steam.updated).toLocaleDateString("pt-BR") : ""}`
+      ? `Status da Steam${steam.updated ? " · mudou " + timeAgo(steam.updated) : ""}`
       : "Steam indisponível — usando dados locais";
+
+    const status = STATUS_LABEL[(steam.status || "").toLowerCase()] ? steam.status.toLowerCase() : "offline";
+    const link = $("#avatar-link");
+    link.dataset.status = status;
+    link.dataset.label = STATUS_LABEL[status];
+    if (steam.profileUrl) link.href = steam.profileUrl;
+    $("#status").textContent = status === "in-game" && steam.game ? `jogando ${steam.game}` : STATUS_LABEL[status];
+  }
+
+  async function applySteam(steam) {
+    applyStatus(steam);
 
     const name = $("#name");
     name.textContent = steam.name;
     name.dataset.text = steam.name;
 
-    const status = (steam.status || "offline").toLowerCase();
-    $("#avatar-link").dataset.status = status;
-    if (steam.profileUrl) $("#avatar-link").href = steam.profileUrl;
-    $("#status").textContent = status === "in-game" ? (steam.statusText || "in-game") : status;
-    const year = (steam.memberSince || "").match(/\d{4}/);
+    const year = (steam.memberSince || "").match(/d{4}/);
     $("#since").textContent = year ? `steam since ${year[0]}` : "steam";
 
     if (steam.avatar) {
       const src = await preloadImage(steam.avatar);
       if (src) $("#avatar").src = src;
     }
+  }
+
+  /* A GitHub Action confere a Steam a cada ~5 min; a página relê o JSON a cada minuto. */
+  function watchSteam(last) {
+    let avatar = last.avatar;
+    setInterval(async () => {
+      if (document.hidden) return;
+      const steam = await loadSteam();
+      if (!steam.ok) return;
+      applyStatus(steam);
+      if (steam.name && steam.name !== $("#name").dataset.text) { $("#name").textContent = steam.name; $("#name").dataset.text = steam.name; }
+      if (steam.avatar && steam.avatar !== avatar) { avatar = steam.avatar; const src = await preloadImage(avatar); if (src) $("#avatar").src = src; }
+    }, 60000);
+  }
+
+  function timeAgo(iso) {
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (!Number.isFinite(m) || m < 1) return "agora";
+    if (m < 60) return `há ${m} min`;
+    const h = Math.round(m / 60);
+    return h < 24 ? `há ${h} h` : `em ${new Date(iso).toLocaleDateString("pt-BR")}`;
   }
 
   /* ======================================================================
@@ -267,6 +299,109 @@
     });
   }
 
+  /* ======================================================================
+     Specs / Storage sem parar a música: as páginas abrem numa camada
+     (iframe) por cima do perfil, então o <audio> desta página continua vivo.
+     A URL muda (history) e o botão voltar do navegador fecha a camada.
+     ====================================================================== */
+  const SUBPAGES = ["configs.html", "storage.html"];
+
+  function setupSubpages() {
+    const audio = $("#audio");
+    const icon = (n, c = "") => window.Icons?.svg(n, c) || "";
+    let layer = null, frame = null, mini = null, current = "";
+
+    function build() {
+      layer = document.createElement("div");
+      layer.className = "sub";
+
+      mini = document.createElement("div");
+      mini.className = "mini";
+      mini.setAttribute("role", "group");
+      mini.setAttribute("aria-label", "Música tocando");
+      mini.innerHTML = `
+        <button class="ctrl ctrl--sm ih mini__play" type="button" aria-label="Pausar">${icon("play", "ctrl__play")}${icon("pause", "ctrl__pause")}</button>
+        <span class="mini__txt"><b class="mini__title"></b><span class="mini__eq" aria-hidden="true"></span></span>
+        <button class="ctrl ctrl--sm ih mini__mute" type="button" aria-label="Mutar">${icon("volume")}</button>`;
+      const playBtn = mini.querySelector(".mini__play"), muteBtn = mini.querySelector(".mini__mute");
+      playBtn.addEventListener("click", () => (audio.paused ? audio.play().catch(() => {}) : audio.pause()));
+      // o botão de mute do player principal já cuida de volume 0, preferências etc.
+      muteBtn.addEventListener("click", () => $("#mute-btn").click());
+      const sync = () => {
+        const playing = !audio.paused;
+        playBtn.classList.toggle("is-playing", playing);
+        playBtn.setAttribute("aria-label", playing ? "Pausar" : "Tocar");
+        mini.classList.toggle("is-playing", playing);
+        mini.classList.toggle("is-muted", audio.muted || audio.volume === 0);
+        mini.querySelector(".mini__title").textContent = $("#song-name")?.textContent || "";
+        mini.querySelector(".mini__eq").textContent = $("#eq")?.textContent || "";
+      };
+      ["play", "pause", "volumechange", "timeupdate"].forEach((ev) => audio.addEventListener(ev, sync));
+      mini.sync = sync;
+      document.body.append(layer, mini);
+    }
+
+    function open(href, push) {
+      if (!layer) build();
+      if (push) history.pushState({ sub: href }, "", href);
+      if (current !== href) {
+        current = href;
+        layer.classList.remove("is-ready");
+        // iframe novo a cada página: trocar o src de um iframe existente criaria
+        // entradas extras no histórico e o "voltar" do navegador não fecharia a camada
+        frame?.remove();
+        frame = document.createElement("iframe");
+        frame.className = "sub__frame";
+        frame.title = href === "configs.html" ? "My Specs" : "My Storage";
+        frame.allow = "autoplay; fullscreen";
+        frame.addEventListener("load", () => {
+          layer.classList.add("is-ready");
+          try { frame.contentWindow.focus(); } catch {}
+        });
+        frame.src = `${href}?embed=1`;
+        layer.append(frame);
+      }
+      // fecha menu/about que estiverem abertos
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      document.documentElement.classList.add("has-sub");
+      layer.classList.add("is-open");
+      mini.sync();
+      mini.classList.toggle("is-open", !audio.paused || audio.currentTime > 0);
+      $(".bg video")?.pause();
+    }
+
+    function close() {
+      if (!layer?.classList.contains("is-open")) return;
+      layer.classList.remove("is-open");
+      mini.classList.remove("is-open");
+      document.documentElement.classList.remove("has-sub");
+      $(".bg video")?.play().catch(() => {});
+      $("#card")?.focus?.({ preventScroll: true });
+    }
+
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("a[href]");
+      if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target === "_blank") return;
+      const href = a.getAttribute("href");
+      if (!SUBPAGES.includes(href)) return;
+      e.preventDefault();
+      open(href, true);
+    });
+
+    window.addEventListener("popstate", (e) => {
+      const href = e.state?.sub;
+      if (href && SUBPAGES.includes(href)) open(href, false);
+      else close();
+    });
+
+    // a página dentro da camada pede para voltar (botão Back / logo)
+    window.addEventListener("message", (e) => {
+      if (e.origin !== location.origin || e.source !== frame?.contentWindow) return;
+      if (e.data?.nx === "home") history.state?.sub ? history.back() : close();
+      else if (e.data?.nx === "toggle-audio") audio.paused ? audio.play().catch(() => {}) : audio.pause();
+    });
+  }
+
   function escapeHTML(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
@@ -279,10 +414,11 @@
     card.addEventListener("animationend", (e) => { if (e.target === card) card.classList.add("is-in"); });
 
     const steamPromise = loadSteam();
-    steamPromise.then(applySteam);
+    steamPromise.then((st) => { applySteam(st); watchSteam(st); });
 
     const player = setupPlayer();
     setupGate(steamPromise, player);
     setupOwnerTap();
+    setupSubpages();
   });
 })();

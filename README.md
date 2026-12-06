@@ -19,15 +19,17 @@ scripts/common.js   título animado, relógio, About, menu, parallax, efeito "de
 scripts/icons.js    ícones animados (lucide-animated portado para SVG + CSS)
 scripts/firebase.js conexão com o Firebase (views e conteúdo)
 scripts/live.js     liga as páginas ao Firebase
-scripts/index.js    sincronização Steam, revelação com pulso ASCII, player, views
+scripts/index.js    status Steam, revelação com pulso ASCII, player, specs/storage em camada (a música não para)
 scripts/ascii/      peças ASCII próprias (pulso de círculos, chuva cinza) + ponte com a lib
 
 vendor/ascii-magic-art/   biblioteca de animações ASCII (MIT) — só os arquivos usados
 data/steam.json           nome, avatar e status do perfil Steam
 data/specs.json           specs padrão (reserva do Firestore)
 data/storage.json         arquivos padrão (reserva do Firestore)
+data/hw-db.json           banco de CPUs/GPUs (índice relativo) usado no score de My Specs
+scripts/bench.js          acha a peça escrita nas specs, identifica a marca e calcula o score
 tools/sync-steam.mjs      gera data/steam.json a partir do perfil público
-.github/workflows/steam-sync.yml   roda o sync a cada 3 horas
+.github/workflows/steam-sync.yml   roda o sync a cada 5 minutos
 ```
 
 ## Firebase
@@ -44,17 +46,21 @@ As animações usam módulos ES, que o navegador bloqueia em `file://`.
 Abra com um servidor local, por exemplo a extensão **Live Server** do VS Code,
 ou `npx serve .` na pasta do projeto.
 
+## Score do PC
+
+O bloco **Score** em My Specs (botão no topo, abre e fecha) é calculado sozinho a partir dos itens **CPU** e **GPU** das specs: o modelo é procurado em `data/hw-db.json`, a marca (NVIDIA, AMD ou Intel) é identificada e aparece com o logo, e o site mostra notas de 0 a 1000 (GPU, CPU e geral) e o FPS médio estimado em Full HD, QHD e 4K. O banco usa um índice relativo aproximado, compilado dos gráficos da TechPowerUp; para incluir uma peça nova, adicione uma linha `[marca, nome, índice, apelidos]` no arquivo.
+
 ## Sincronização com a Steam
 
-O nome e a foto do perfil vêm de `data/steam.json`.
+O nome, a foto e o status (online, ausente, ocupado, jogando, offline) vêm de `data/steam.json`. A página relê o arquivo a cada minuto.
 
-- **Automático:** a GitHub Action `Steam sync` atualiza o arquivo a cada 3 horas (precisa do repositório no GitHub com Actions ativas).
+- **Automático:** a GitHub Action `Steam sync` confere a Steam a cada 5 minutos e só faz commit quando algo muda (o GitHub pode atrasar execuções agendadas em alguns minutos).
 - **Manual:** `node tools/sync-steam.mjs nohxx`
 
 O perfil Steam precisa estar público. Se o arquivo não carregar, o site usa `assets/avatar.gif`.
 
 ## Créditos
 
-- Base do site: **BoxCodes**, por Hawk. Leia a [Licença](LICENSE.md).
+- Base do site: **BoxCodes**, por Felipe Schmitz. Leia a [Licença](LICENSE.md).
 - Animações ASCII: [ascii-magic-art](https://www.ascii-magic.com/ascii) (MIT).
 - Ícones animados: [lucide-animated](https://lucide-animated.com/) (MIT).

@@ -6,6 +6,7 @@
  */
 import { loadSite, loadProfile, bumpViews, readViews } from "./firebase.js";
 import { isFs, fetchFile, downloadFs, resolveUrl } from "./files.js";
+import { loadDb, computeBench, brandLogo, brandName } from "./bench.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -37,6 +38,122 @@ export function renderSpecs(data) {
         </dl>
       </div>
     </section>`).join("");
+}
+
+/* ---------------- score do PC (bloco que abre/fecha na página de specs) ----------------
+   Calculado a partir da CPU e da GPU escritas nas specs (scripts/bench.js). */
+const BAR_CELLS = 24;
+const asciiBar = (v, max) => {
+  const n = Math.round((Math.max(0, Math.min(max, v)) / max) * BAR_CELLS);
+  return "█".repeat(n) + "░".repeat(BAR_CELLS - n);
+};
+
+function scoreCard({ key, part, logo, score, ref, how, total = false, missing = "" }) {
+  return `
+    <article class="score ${total ? "score--total" : ""} ${score == null ? "is-missing" : ""}" title="${esc(how)}">
+      <header>
+        <b>${esc(key)}</b>
+        <span class="score__part">${logo}<span>${esc(part)}</span></span>
+      </header>
+      <p class="score__n">${score == null ? "<span>—</span>" : `<span data-count="${score}">0</span>`}<small>/1000</small></p>
+      <p class="score__bar" aria-hidden="true" data-bar="${score ?? 0}">${asciiBar(0, 1000)}</p>
+      <p class="score__ref">${esc(missing || ref)}</p>
+    </article>`;
+}
+
+export function renderBench(r) {
+  const part = (p, label) => {
+    const logo = brandLogo(p.brand);
+    if (p.match) return scoreCard({
+      key: label, logo, part: p.match.name, score: p.score,
+      ref: `${p.ref} = 1000`,
+      how: `Detectado em "${p.text}" → ${p.match.name}${p.brand ? " (" + brandName(p.brand) + ")" : ""}. Índice ${p.match.rel} (topo ${p.ref}).`,
+    });
+    return scoreCard({
+      key: label, logo, part: p.text || "não informado", score: null, ref: "",
+      missing: p.text ? "modelo fora do banco de peças" : `adicione um item "${label}" nas specs`,
+      how: "Sem correspondência em data/hw-db.json.",
+    });
+  };
+  const w = r.weights;
+  const fps = r.fps, info = r.fpsInfo || {};
+  const axis = Math.max(160, Math.ceil(Math.max(...fps.map((x) => x.fps), 144) / 40) * 40 + 20);
+  const pos = (v) => `${((Math.min(v, axis) / axis) * 100).toFixed(2)}%`;
+  const marks = [60, 144];
+  const gpuName = r.gpu.match?.name || "";
+  const cpuName = r.cpu.match?.name || "CPU de topo";
+
+  return `
+    <div class="panel__bar"><span><b>BENCH</b>.score</span><span>auto · 0 — 1000</span></div>
+    <div class="panel__body bench__body">
+      <div class="bench__scores">
+        ${part(r.gpu, "GPU")}
+        ${part(r.cpu, "CPU")}
+        ${scoreCard({
+          key: "GERAL", total: true,
+          logo: "", part: `peso ${Math.round(w.gpu * 100)}% GPU · ${Math.round(w.cpu * 100)}% CPU`,
+          score: r.total, ref: "PC de topo = 1000",
+          missing: r.total == null ? "precisa de CPU e GPU reconhecidas" : "",
+          how: "Média ponderada para jogos.",
+        })}
+      </div>
+
+      ${fps.length ? `
+      <div class="fps">
+        <div class="fps__head"><b>${brandLogo(r.gpu.brand, "brand-logo brand-logo--sm")}${esc(gpuName)} + ${esc(cpuName)} · FPS médio estimado</b><span>${esc(info.settings)}</span></div>
+        <div class="fps__rows" role="table" aria-label="FPS médio estimado por resolução">
+          ${fps.map((x) => `
+            <div class="fps__row" role="row" title="${esc(x.key)} ${esc(x.res)}: ~${x.fps} fps em média">
+              <span class="fps__k" role="rowheader"><b>${esc(x.key)}</b><small>${esc(x.res)}</small></span>
+              <span class="fps__track" role="cell" aria-label="${x.fps} fps">
+                ${marks.map((m) => `<i class="fps__mark" style="left:${pos(m)}" data-m="${m === 144 ? "144Hz" : m}"></i>`).join("")}
+                <i class="fps__fill" style="--w:${pos(x.fps)}"></i>
+              </span>
+              <span class="fps__v" role="cell"><b data-count="${x.fps}">0</b> fps</span>
+            </div>`).join("")}
+        </div>
+        ${info.note ? `<p class="bench__note">${esc(info.note)}</p>` : ""}
+      </div>` : `<p class="bench__note">FPS aparece quando a GPU for reconhecida.</p>`}
+
+      <p class="bench__src">fontes: ${r.sources.map((x) => {
+        const u = safeUrl(x.url);
+        return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label);
+      }).join(" · ")}</p>
+    </div>`;
+}
+
+/** Conta os números e enche as barras quando o bloco aparece. */
+function animateBench(host) {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t0 = performance.now(), D = reduce ? 0 : 1100;
+  const counts = [...host.querySelectorAll("[data-count]")];
+  const bars = [...host.querySelectorAll("[data-bar]")];
+  host.classList.remove("is-shown"); void host.offsetWidth; host.classList.add("is-shown");
+  const frame = (now) => {
+    const p = D ? Math.min(1, (now - t0) / D) : 1;
+    const e = 1 - (1 - p) ** 3;
+    counts.forEach((el) => (el.textContent = Math.round(+el.dataset.count * e)));
+    bars.forEach((el) => (el.textContent = asciiBar(+el.dataset.bar * e, 1000)));
+    if (p < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+/* O bloco só aparece quando as specs pedem (showBench, controlado pelo painel). */
+async function setupBench(specsPromise) {
+  const host = $("[data-bench]");
+  if (!host) return;
+  try {
+    const specs = await specsPromise;
+    if (!specs || specs.showBench === false) { host.remove(); return; }
+    host.hidden = false;
+    host.innerHTML = `<div class="panel__body"><p class="loading">&gt; procurando peças<span class="caret">_</span></p></div>`;
+    host.innerHTML = renderBench(computeBench(specs, await loadDb()));
+    animateBench(host);
+  } catch (err) {
+    console.warn("[bench]", err);
+    host.remove();
+  }
 }
 
 /* ---------------- storage ---------------- */
@@ -180,6 +297,7 @@ async function mountSite(name, render) {
   host.innerHTML = render(data);
   host.setAttribute("aria-busy", "false");
   host.dataset.source = data.source;
+  return data;
 }
 
 /* ---------------- views ---------------- */
@@ -237,5 +355,5 @@ async function setupProfile() {
 
 setupProfile();
 setupViews();
-mountSite("specs", renderSpecs);
+setupBench(mountSite("specs", renderSpecs));
 mountSite("storage", renderStorage);
