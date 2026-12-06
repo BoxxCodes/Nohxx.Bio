@@ -355,5 +355,10 @@ async function setupProfile() {
 
 setupProfile();
 setupViews();
+// página restaurada do cache do "voltar" do navegador: busca os dados de novo
+if (document.querySelector("[data-render]")) {
+  window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+}
+
 setupBench(mountSite("specs", renderSpecs));
 mountSite("storage", renderStorage);

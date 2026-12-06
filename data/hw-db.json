@@ -158,7 +158,24 @@
     ["intel", "Core i5-9400", 47, "9400"],
     ["intel", "Core i7-8700K", 54, "8700k"],
     ["intel", "Core i5-8600K", 49, "8600k"],
-    ["intel", "Core i5-8400", 46, "8400"]
+    ["intel", "Core i5-8400", 46, "8400"],
+    ["amd", "Ryzen 9 9900", 80, "ryzen 9 9900"],
+    ["amd", "Ryzen 7 9700", 81, "ryzen 7 9700"],
+    ["amd", "Ryzen 5 7600X3D", 88, "7600x3d"],
+    ["amd", "Ryzen 5 7500X3D", 86, "7500x3d"],
+    ["amd", "Ryzen 5 5500X3D", 76, "5500x3d"],
+    ["amd", "Ryzen 7 8700F", 67, "8700f|8700"],
+    ["amd", "Ryzen 5 8500G", 58, "8500g|8500"],
+    ["amd", "Ryzen 5 8400F", 60, "8400f"],
+    ["amd", "Ryzen 9 5900", 64, "ryzen 9 5900"],
+    ["amd", "Ryzen 7 5700", 57, "ryzen 7 5700"],
+    ["amd", "Ryzen 5 5600GT", 56, "5600gt"],
+    ["amd", "Ryzen 5 5500GT", 54, "5500gt"],
+    ["amd", "Ryzen 7 3800X", 52, "3800x"],
+    ["amd", "Ryzen 5 3400G", 38, "3400g"],
+    ["amd", "Ryzen 3 3100", 42, "3100"],
+    ["amd", "Ryzen 5 2600X", 42, "2600x"],
+    ["amd", "Ryzen 5 1600X", 36, "1600x"]
   ],
   "fps": {
     "basis": "GeForce RTX 5070",
@@ -167,15 +184,45 @@
     "settings": "média de 25 jogos · ultra · nativo · sem ray tracing",
     "note": "Base: RTX 5070 com CPU de topo (TechPowerUp). Para outras peças o FPS é escalado pelo índice da GPU e, em resoluções menores, pelo da CPU.",
     "rows": [
-      { "key": "FULL HD", "res": "1920×1080", "fps": 136, "gpuExp": 0.85, "cpuExp": 0.45 },
-      { "key": "QHD", "res": "2560×1440", "fps": 101, "gpuExp": 0.95, "cpuExp": 0.2 },
-      { "key": "4K", "res": "3840×2160", "fps": 58, "gpuExp": 1, "cpuExp": 0.05 }
+      {
+        "key": "FULL HD",
+        "res": "1920×1080",
+        "fps": 136,
+        "gpuExp": 0.85,
+        "cpuExp": 0.45
+      },
+      {
+        "key": "QHD",
+        "res": "2560×1440",
+        "fps": 101,
+        "gpuExp": 0.95,
+        "cpuExp": 0.2
+      },
+      {
+        "key": "4K",
+        "res": "3840×2160",
+        "fps": 58,
+        "gpuExp": 1,
+        "cpuExp": 0.05
+      }
     ]
   },
   "sources": [
-    { "label": "TechPowerUp · GPU Database", "url": "https://www.techpowerup.com/gpu-specs/" },
-    { "label": "TechPowerUp · RTX 5070", "url": "https://www.techpowerup.com/gpu-specs/geforce-rtx-5070.c4218" },
-    { "label": "TechPowerUp · Ryzen 7 9800X3D review", "url": "https://www.techpowerup.com/review/amd-ryzen-7-9800x3d/30.html" },
-    { "label": "TechSpot · 5800X3D CPU/GPU scaling", "url": "https://www.techspot.com/review/3021-ryzen-5800x3d-cpu-gpu-scaling/" }
+    {
+      "label": "TechPowerUp · GPU Database",
+      "url": "https://www.techpowerup.com/gpu-specs/"
+    },
+    {
+      "label": "TechPowerUp · RTX 5070",
+      "url": "https://www.techpowerup.com/gpu-specs/geforce-rtx-5070.c4218"
+    },
+    {
+      "label": "TechPowerUp · Ryzen 7 9800X3D review",
+      "url": "https://www.techpowerup.com/review/amd-ryzen-7-9800x3d/30.html"
+    },
+    {
+      "label": "TechSpot · 5800X3D CPU/GPU scaling",
+      "url": "https://www.techspot.com/review/3021-ryzen-5800x3d-cpu-gpu-scaling/"
+    }
   ]
 }

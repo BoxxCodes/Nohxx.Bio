@@ -344,7 +344,8 @@
     function open(href, push) {
       if (!layer) build();
       if (push) history.pushState({ sub: href }, "", href);
-      if (current !== href) {
+      // sempre recarrega: specs/storage podem ter mudado no painel desde a última vez
+      {
         current = href;
         layer.classList.remove("is-ready");
         // iframe novo a cada página: trocar o src de um iframe existente criaria
@@ -374,6 +375,10 @@
       if (!layer?.classList.contains("is-open")) return;
       layer.classList.remove("is-open");
       mini.classList.remove("is-open");
+      // descarrega a página da camada (para de animar e não guarda dados velhos)
+      frame?.remove();
+      frame = null;
+      current = "";
       document.documentElement.classList.remove("has-sub");
       $(".bg video")?.play().catch(() => {});
       $("#card")?.focus?.({ preventScroll: true });

@@ -69,10 +69,20 @@ export function findPart(db, kind, text) {
   let best = null, bestLen = 0;
   for (const item of db[kind]) {
     for (const k of item.keys) {
-      if (k.length > bestLen && s.includes(k)) { best = item; bestLen = k.length; }
+      if (k.length > bestLen && matchesWhole(s, k)) { best = item; bestLen = k.length; }
     }
   }
   return best;
+}
+
+/* Sufixos que mudam o modelo: "9900" não pode valer para "9900 X", nem "4070" para "4070 Ti". */
+const SUFFIX = /^(x|xt|xtx|gre|g|gt|ge|k|ks|kf|f|t|s|h|hx|hs|u|ti|super|3|d)$/;
+function matchesWhole(s, k) {
+  for (let i = s.indexOf(k); i !== -1; i = s.indexOf(k, i + 1)) {
+    const next = s.slice(i + k.length).split(" ")[0];
+    if (!SUFFIX.test(next)) return true;
+  }
+  return false;
 }
 
 const KIND_KEYS = {
