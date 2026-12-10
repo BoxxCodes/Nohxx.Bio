@@ -48,7 +48,7 @@ ou `npx serve .` na pasta do projeto.
 
 ## Score do PC
 
-O bloco **Score** em My Specs (botão no topo, abre e fecha) é calculado sozinho a partir dos itens **CPU** e **GPU** das specs: o modelo é procurado em `data/hw-db.json`, a marca (NVIDIA, AMD ou Intel) é identificada e aparece com o logo, e o site mostra notas de 0 a 1000 (GPU, CPU e geral) e o FPS médio estimado em Full HD, QHD e 4K. O banco usa um índice relativo aproximado, compilado dos gráficos da TechPowerUp; para incluir uma peça nova, adicione uma linha `[marca, nome, índice, apelidos]` no arquivo.
+O bloco **Score** em My Specs (botão no topo, abre e fecha) é calculado sozinho a partir dos itens **CPU** e **GPU** das specs: o modelo é procurado em `data/hw-db.json`, a marca (NVIDIA, AMD ou Intel) é identificada e aparece com o logo, e o site mostra notas de 0 a 1000 (GPU, CPU e geral) e o FPS médio estimado em Full HD, QHD e 4K. O banco usa um índice relativo aproximado, compilado dos gráficos da TechPowerUp; para incluir uma peça nova, adicione uma linha `[marca, nome, índice, apelidos, link]` no arquivo (o link da página da peça é opcional e aparece nas fontes do bloco; sem ele, a fonte aponta para a base da TechPowerUp).
 
 ## Sincronização com a Steam
 

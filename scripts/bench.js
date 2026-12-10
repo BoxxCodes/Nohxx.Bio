@@ -56,8 +56,8 @@ export function loadDb() {
 }
 
 function indexDb(db) {
-  const prep = (rows) => rows.map(([brand, name, rel, alias]) => ({
-    brand, name, rel,
+  const prep = (rows) => rows.map(([brand, name, rel, alias, url]) => ({
+    brand, name, rel, url: url || "",
     keys: String(alias || name).split("|").map(norm),
   }));
   return { ...db, gpu: prep(db.gpu), cpu: prep(db.cpu) };
@@ -134,5 +134,13 @@ export function computeBench(specs, db) {
       }))
     : [];
 
-  return { gpu, cpu, total, weights: w, fps, fpsInfo: f, sources: db.sources || [] };
+  // fontes = as peças detectadas nas specs (página de cada uma) + as bases do índice
+  const DB_URL = { gpu: "https://www.techpowerup.com/gpu-specs/", cpu: "https://www.techpowerup.com/cpu-specs/" };
+  const partSources = [gpu, cpu].filter((p) => p.match).map((p) => ({
+    label: `TechPowerUp · ${p.match.name}`,
+    url: p.match.url || DB_URL[p.kind],
+  }));
+  const sources = [...partSources, ...(db.sources || [])];
+
+  return { gpu, cpu, total, weights: w, fps, fpsInfo: f, sources };
 }

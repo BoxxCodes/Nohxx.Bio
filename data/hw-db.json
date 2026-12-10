@@ -1,12 +1,12 @@
 {
   "version": "2026-12",
-  "method": "Índice relativo aproximado, compilado dos gráficos de performance relativa da TechPowerUp. GPU: RTX 5090 = 100. CPU (jogos, 1080p): Ryzen 7 9800X3D = 100. Formato: [marca, nome, índice, apelidos separados por |].",
+  "method": "Índice relativo aproximado, compilado dos gráficos de performance relativa da TechPowerUp. GPU: RTX 5090 = 100. CPU (jogos, 1080p): Ryzen 7 9800X3D = 100. Formato: [marca, nome, índice, apelidos separados por |, link opcional da página da peça].",
   "weights": { "gpu": 0.6, "cpu": 0.4 },
   "gpu": [
     ["nvidia", "GeForce RTX 5090", 100, "5090"],
     ["nvidia", "GeForce RTX 5080", 66, "5080"],
     ["nvidia", "GeForce RTX 5070 Ti", 56, "5070 ti"],
-    ["nvidia", "GeForce RTX 5070", 45, "5070"],
+    ["nvidia", "GeForce RTX 5070", 45, "5070", "https://www.techpowerup.com/gpu-specs/geforce-rtx-5070.c4218"],
     ["nvidia", "GeForce RTX 5060 Ti", 33, "5060 ti"],
     ["nvidia", "GeForce RTX 5060", 28, "5060"],
     ["nvidia", "GeForce RTX 5050", 22, "5050"],
@@ -22,7 +22,7 @@
     ["nvidia", "GeForce RTX 3090 Ti", 48, "3090 ti"],
     ["nvidia", "GeForce RTX 3090", 43, "3090"],
     ["nvidia", "GeForce RTX 3080 Ti", 42, "3080 ti"],
-    ["nvidia", "GeForce RTX 3080", 38, "3080"],
+    ["nvidia", "GeForce RTX 3080", 38, "3080", "https://www.techpowerup.com/gpu-specs/geforce-rtx-3080.c3621"],
     ["nvidia", "GeForce RTX 3070 Ti", 31, "3070 ti"],
     ["nvidia", "GeForce RTX 3070", 29, "3070"],
     ["nvidia", "GeForce RTX 3060 Ti", 26, "3060 ti"],
@@ -104,12 +104,12 @@
     ["amd", "Ryzen 5 7500F", 74, "7500"],
     ["amd", "Ryzen 7 8700G", 68, "8700g"],
     ["amd", "Ryzen 5 8600G", 64, "8600g"],
-    ["amd", "Ryzen 7 5800X3D", 85, "5800x3d"],
+    ["amd", "Ryzen 7 5800X3D", 85, "5800x3d", "https://www.techpowerup.com/cpu-specs/ryzen-7-5800x3d.c2532"],
     ["amd", "Ryzen 7 5700X3D", 81, "5700x3d"],
     ["amd", "Ryzen 5 5600X3D", 80, "5600x3d"],
     ["amd", "Ryzen 9 5950X", 66, "5950x"],
     ["amd", "Ryzen 9 5900X", 66, "5900x"],
-    ["amd", "Ryzen 7 5800X", 65, "5800x"],
+    ["amd", "Ryzen 7 5800X", 65, "5800x", "https://www.techpowerup.com/cpu-specs/ryzen-7-5800x.c2362"],
     ["amd", "Ryzen 7 5700X", 63, "5700x"],
     ["amd", "Ryzen 5 5600X", 63, "5600x"],
     ["amd", "Ryzen 5 5600", 61, "5600"],
@@ -182,7 +182,7 @@
     "basisRel": 45,
     "cpuRel": 100,
     "settings": "média de 25 jogos · ultra · nativo · sem ray tracing",
-    "note": "Base: RTX 5070 com CPU de topo (TechPowerUp). Para outras peças o FPS é escalado pelo índice da GPU e, em resoluções menores, pelo da CPU.",
+    "note": "Estimativa para as peças das specs: o FPS de referência é escalado pelo índice relativo da GPU e, em resoluções menores, também pelo da CPU.",
     "rows": [
       {
         "key": "FULL HD",
@@ -209,20 +209,12 @@
   },
   "sources": [
     {
-      "label": "TechPowerUp · GPU Database",
+      "label": "TechPowerUp · índice relativo de GPUs",
       "url": "https://www.techpowerup.com/gpu-specs/"
     },
     {
-      "label": "TechPowerUp · RTX 5070",
-      "url": "https://www.techpowerup.com/gpu-specs/geforce-rtx-5070.c4218"
-    },
-    {
-      "label": "TechPowerUp · Ryzen 7 9800X3D review",
-      "url": "https://www.techpowerup.com/review/amd-ryzen-7-9800x3d/30.html"
-    },
-    {
-      "label": "TechSpot · 5800X3D CPU/GPU scaling",
-      "url": "https://www.techspot.com/review/3021-ryzen-5800x3d-cpu-gpu-scaling/"
+      "label": "TechPowerUp · índice relativo de CPUs",
+      "url": "https://www.techpowerup.com/cpu-specs/"
     }
   ]
 }
