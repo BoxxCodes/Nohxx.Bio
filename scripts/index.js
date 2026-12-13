@@ -45,6 +45,9 @@
       : "Steam indisponível — usando dados locais";
 
     const status = STATUS_LABEL[(steam.status || "").toLowerCase()] ? steam.status.toLowerCase() : "offline";
+    // selo do topo do cartão: mostra o status real (online / ausente / offline…)
+    sync.dataset.status = steam.ok ? status : "unknown";
+    $("#sync-state").textContent = steam.ok ? STATUS_LABEL[status].toUpperCase() : "SEM SINAL";
     const link = $("#avatar-link");
     link.dataset.status = status;
     link.dataset.label = STATUS_LABEL[status];
@@ -59,7 +62,7 @@
     name.textContent = steam.name;
     name.dataset.text = steam.name;
 
-    const year = (steam.memberSince || "").match(/d{4}/);
+    const year = (steam.memberSince || "").match(/\d{4}/);
     $("#since").textContent = year ? `steam since ${year[0]}` : "steam";
 
     if (steam.avatar) {
@@ -316,7 +319,7 @@
       layer.className = "sub";
 
       mini = document.createElement("div");
-      mini.className = "mini";
+      mini.className = "mini glass";
       mini.setAttribute("role", "group");
       mini.setAttribute("aria-label", "Música tocando");
       mini.innerHTML = `
@@ -422,6 +425,13 @@
     steamPromise.then((st) => { applySteam(st); watchSteam(st); });
 
     const player = setupPlayer();
+    // ?preview=1: pré-visualização dentro do painel — sem tela de entrada, sem som, sem navegação
+    if (new URLSearchParams(location.search).has("preview")) {
+      $("#gate")?.remove();
+      document.body.classList.add("is-revealed");
+      steamPromise.then((st) => window.Nohxx.scramble($("#name"), st.name, 600));
+      return;
+    }
     setupGate(steamPromise, player);
     setupOwnerTap();
     setupSubpages();

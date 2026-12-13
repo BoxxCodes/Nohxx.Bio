@@ -81,15 +81,17 @@ export function pulseRings(cols, rows, state = { energy: 0 }) {
 
 /* ─────────────────────────────────────────────────────────────────────────────
  * grey-rain: chuva digital (estilo Matrix) em tons de cinza, cabeça branca.
- * Interativa: as gotas se desviam do ponteiro (state.mx / state.my, 0..1 do
- * host; state.active 0/1), como água abrindo em volta de um guarda-chuva,
- * e as letras perto dele acendem.
+ * Interativa: em volta do ponteiro abre um "guarda-chuva" redondo. As letras
+ * que cairiam dentro dele escorregam para a borda (comprimidas, sem pular de
+ * coluna em coluna) e acendem ali; o raio cresce um pouco com a velocidade do
+ * mouse e tudo é suavizado (state.mx / state.my em 0..1 do host, state.active).
  * ──────────────────────────────────────────────────────────────────────────── */
 export function greyRain(cols, rows, { density = 0.55, seed = 3, state = null } = {}) {
   // só ASCII: glifos japoneses ficam largos em várias fontes mono e quebram a grade
   const ASCII = "01<>=+*:;|/\\[]{}#$%&7395ZXCVBNMQWERTYUIOPLKJHGFDSA";
   const meta = { slug: "grey-rain", name: "Grey Rain", cols, rows, fps: 30, palette: PAL };
-  const R = Math.max(6, Math.min(14, cols / 14)); // raio do desvio, em colunas
+  const BASE_R = Math.max(3, Math.min(5.5, cols / 32)); // raio em colunas (área pequena em volta do mouse)
+  const REACH = 1.3;                                    // até onde a borda empurra (× raio)
 
   function create() {
     const g = new Grid(cols, rows);
@@ -101,22 +103,28 @@ export function greyRain(cols, rows, { density = 0.55, seed = 3, state = null } 
       drops.push({ x, speed: 5 + r() * 16, len: 6 + Math.floor(r() * 22), off: r() * 300, gap: Math.floor(r() * rows) });
     }
     const glyph = (x, y, k) => ASCII[Math.floor(hash(x, y, k) * ASCII.length)];
+    const smooth = (t) => t * t * (3 - 2 * t);
 
-    // ponteiro suavizado dentro da peça (o mouse chega aos saltos; aqui ele desliza)
-    let px = cols / 2, py = rows / 2, power = 0, lastT = 0, seen = false;
+    let px = cols / 2, py = rows / 2, lx = px, ly = py;
+    let power = 0, speed = 0, lastT = 0, seen = false;
 
     return (t) => {
-      const dt = Math.min(0.1, Math.max(0, t - lastT));
+      const dt = Math.min(0.1, Math.max(0.001, t - lastT));
       lastT = t;
       if (state) {
         const tx = state.mx * cols, ty = state.my * rows;
-        if (!seen && state.active) { px = tx; py = ty; seen = true; }
-        const k = 1 - Math.exp(-dt * 14);
+        if (!seen && state.active) { px = lx = tx; py = ly = ty; seen = true; }
+        const k = 1 - Math.exp(-dt * 11);
         px += (tx - px) * k;
         py += (ty - py) * k;
-        power += ((state.active ? 1 : 0) - power) * (1 - Math.exp(-dt * 5));
+        // velocidade em colunas/s, suavizada (o raio "respira" com o movimento)
+        const v = Math.hypot(px - lx, (py - ly) * CELL) / dt;
+        speed += (v - speed) * (1 - Math.exp(-dt * 6));
+        lx = px; ly = py;
+        power += ((state.active ? 1 : 0) - power) * (1 - Math.exp(-dt * (state.active ? 5 : 2.5)));
       }
       const live = power > 0.01;
+      const R = BASE_R * (1 + Math.min(0.3, speed * 0.012)) * (0.6 + 0.4 * power);
 
       g.clear();
       for (const d of drops) {
@@ -126,19 +134,25 @@ export function greyRain(cols, rows, { density = 0.55, seed = 3, state = null } 
           const y = hy - i;
           if (y < 0 || y >= rows) continue;
           const f = 1 - i / d.len;
-          const k = Math.floor(t * (i === 0 ? 16 : 2)) + i * 3;
           let x = d.x, lift = 0;
           if (live) {
-            const dx = d.x + 0.5 - px, dy = (y + 0.5 - py) * CELL * 0.55;
-            const dist = Math.hypot(dx, dy);
-            if (dist < R) {
-              const near = 1 - dist / R;                       // 0 na borda, 1 no centro
-              const side = Math.abs(dx) < 0.5 ? (hash(d.x, 0, 1) < 0.5 ? -1 : 1) : Math.sign(dx);
-              x = d.x + side * Math.round(near * near * R * 0.9 * power);
-              lift = near * 0.55 * power;                       // letras perto do cursor acendem
+            const dy = (y + 0.5 - py) * CELL;
+            if (Math.abs(dy) < R) {
+              const half = Math.sqrt(R * R - dy * dy);        // meia-largura do círculo nesta linha
+              const dx = d.x + 0.5 - px;
+              const u = Math.abs(dx) / half;                  // 0 no centro, 1 na borda
+              if (u < REACH) {
+                // [0, REACH] -> [1, REACH]: quem está dentro vai para a borda, comprimido
+                const target = 1 + (REACH - 1) * smooth(u / REACH);
+                const nu = u + (target - u) * power;
+                const side = Math.abs(dx) < 0.25 ? (hash(d.x, 0, 1) < 0.5 ? -1 : 1) : Math.sign(dx);
+                x = Math.round(px - 0.5 + side * nu * half);
+                lift = Math.max(0, 1 - Math.abs(nu - 1) / (REACH - 1)) * 0.6 * power; // borda acesa
+              }
             }
           }
-          g.set(x, y, glyph(d.x, y, k + (lift > 0.2 ? Math.floor(t * 20) : 0)), i === 0 ? key(1) : key(Math.min(1, 0.1 + f * 0.55 + lift)));
+          const k = Math.floor(t * (i === 0 ? 16 : 2)) + i * 3 + (lift > 0.25 ? Math.floor(t * 14) : 0);
+          g.set(x, y, glyph(d.x, y, k), i === 0 ? key(1) : key(Math.min(1, 0.1 + f * 0.55 + lift)));
         }
       }
       return g.frame();

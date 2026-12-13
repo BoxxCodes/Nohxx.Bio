@@ -55,8 +55,11 @@ export async function loadProfile() {
   return { ...(await loadDefault("profile")), source: "default" };
 }
 
-export function saveProfile({ quote, song }) {
-  return setDoc(doc(db, "site", "profile"), { quote, song, updatedAt: serverTimestamp() });
+export function saveProfile({ quote, song, wallpaper }) {
+  const data = { quote, song, updatedAt: serverTimestamp() };
+  // só grava o papel de parede quando há um (vazio = padrão; o setDoc substitui o documento todo)
+  if (wallpaper?.url) data.wallpaper = { url: wallpaper.url, kind: wallpaper.kind || "" };
+  return setDoc(doc(db, "site", "profile"), data);
 }
 
 /* ---------------- contador de visitas ---------------- */

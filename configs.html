@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-glass-appearance="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,9 +16,12 @@
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <link rel="stylesheet" href="css/configs.css">
+  <link rel="stylesheet" href="vendor/liquid-glass/liquid-glass.css">
+  <link rel="stylesheet" href="css/refine.css?v=16">
 
+  <script src="vendor/liquid-glass/liquid-glass.js" defer></script>
   <script src="scripts/icons.js" defer></script>
-  <script src="scripts/common.js" defer></script>
+  <script src="scripts/common.js?v=16" defer></script>
   <script type="module" src="scripts/ascii/fx.js"></script>
   <script type="module" src="scripts/live.js"></script>
 </head>
@@ -33,7 +36,7 @@
 
   <header class="hud">
     <div class="hud__left">
-      <a href="index.html" class="btn" aria-label="Voltar">
+      <a href="index.html" class="btn glass" data-glass-interactive aria-label="Voltar">
         <i data-icon="arrow-left"></i><span class="btn__label">Back</span>
       </a>
     </div>
@@ -42,7 +45,7 @@
       <a href="index.html" class="brand" aria-label="BoxCodes — início">
         <img src="assets/svg/BoxCodes/boxcodes.svg" alt="">
       </a>
-      <button class="btn" data-about>
+      <button class="btn glass" data-about data-glass-interactive>
         <i data-icon="circle-help"></i><span class="btn__label">About</span>
       </button>
     </div>

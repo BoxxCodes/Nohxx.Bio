@@ -24,7 +24,8 @@ service cloud.firestore {
           && request.resource.data.sections is list
           && request.resource.data.sections.size() <= 30) ||
         (name == 'profile'
-          && request.resource.data.keys().hasOnly(['quote', 'song', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['quote', 'song', 'wallpaper', 'updatedAt'])
+          && (!('wallpaper' in request.resource.data) || request.resource.data.wallpaper is map)
           && request.resource.data.quote is string
           && request.resource.data.quote.size() <= 300
           && request.resource.data.song is map)

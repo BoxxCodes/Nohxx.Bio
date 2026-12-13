@@ -22,6 +22,40 @@
     tick();
   }
 
+  /* ---------- BOXCODES: separa as letras para a onda do hover ---------- */
+  function setupBrandWave() {
+    document.querySelectorAll(".brand > span").forEach((span) => {
+      const node = [...span.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!node) return;
+      const word = node.textContent.trim();
+      const wrap = document.createElement("span");
+      wrap.className = "brand__word";
+      wrap.setAttribute("aria-label", word);
+      wrap.innerHTML = [...word].map((c, i) => `<i aria-hidden="true" style="--i:${i}">${c}</i>`).join("");
+      node.replaceWith(wrap);
+    });
+  }
+
+  /* Logo BoxCodes (o mesmo desenho do svg). A faixa diagonal da tampa divide as duas abas; no hover cada aba dobra para fora na própria borda: a de trás para cima/esquerda, a da frente para cima/direita. */
+  const BOX_SVG = `<svg class="brand-box" viewBox="-5.6 -5.6 67.2 67.2" aria-hidden="true" focusable="false">
+    <defs>
+      <path id="bx-shape" d="M 48.414 42.742 L 30.016 53.195 C 28.656 53.969 27.391 53.992 25.984 53.195 L 7.586 42.742 C 5.406 41.5 4.211 40.234 4.211 36.836 L 4.211 18.273 C 4.211 15.672 5.242 14.195 7.164 13.094 L 23.734 3.672 C 26.617 2.008 29.43 2.031 32.266 3.672 L 48.836 13.094 C 50.758 14.195 51.789 15.672 51.789 18.273 L 51.789 36.836 C 51.789 40.234 50.594 41.5 48.414 42.742 Z M 16.984 19.797 L 34.914 9.672 L 30.602 7.211 C 28.82 6.203 27.227 6.18 25.398 7.211 L 10.141 15.93 Z M 28 26.031 L 45.859 15.93 L 38.852 11.922 L 20.992 22.07 Z M 46.211 39.461 C 47.547 38.711 47.992 37.984 47.992 36.719 L 47.992 19.234 L 29.969 29.523 L 29.969 48.695 Z M 9.789 39.461 L 26.031 48.695 L 26.031 29.523 L 8.008 19.234 L 8.008 36.719 C 8.008 37.984 8.453 38.711 9.789 39.461 Z"/>
+      <clipPath id="bx-cut-body"><path d="M-6 9.12 28 28.34 62 9.11V62H-6Z"/></clipPath>
+      <clipPath id="bx-cut-back"><path d="M-6 9.12 16.95 22.1 62 -3.4V-14H-6Z"/></clipPath>
+      <clipPath id="bx-cut-front"><path d="M16.95 22.1 28 28.34 62 9.11V-3.4Z"/></clipPath>
+    </defs>
+    <path class="bx-glow" d="M9 16.5 28 5.5 47 16.5 28 27.5Z"/>
+    <use href="#bx-shape" clip-path="url(#bx-cut-body)"/>
+    <g class="bx-flap bx-flap--back" clip-path="url(#bx-cut-back)"><path class="bx-under" d="M4 16.4 28 2.2 52 16.4 28 28.6Z"/><use href="#bx-shape"/></g>
+    <g class="bx-flap bx-flap--front" clip-path="url(#bx-cut-front)"><path class="bx-under" d="M4 16.4 28 2.2 52 16.4 28 28.6Z"/><use href="#bx-shape"/></g>
+  </svg>`;
+  function setupBrandBox() {
+    document.querySelectorAll('.brand img[src*="boxcodes.svg"]').forEach((img) => {
+      img.insertAdjacentHTML("afterend", BOX_SVG);
+      img.remove();
+    });
+  }
+
   /* ---------- relógio do HUD ---------- */
   function startClock() {
     const el = $("[data-clock]");
@@ -57,7 +91,7 @@
 
   /* ---------- modal About (créditos e licença da BoxCodes) ---------- */
   const ABOUT_HTML = `
-    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="panel glass" role="dialog" aria-modal="true" aria-labelledby="about-title">
       <div class="panel__bar">
         <span><b id="about-title">ABOUT.txt</b> — boxcodes/license</span>
         <button class="x-btn" data-close aria-label="Fechar"><i data-icon="x"></i></button>
@@ -214,5 +248,7 @@
     setupTilt();
     setupYear();
     setupEmbedded();
+    setupBrandWave();
+    setupBrandBox();
   });
 })();
