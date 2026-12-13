@@ -301,10 +301,14 @@ async function mountSite(name, render) {
 }
 
 /* ---------------- views ---------------- */
+// ?preview=1: a index aberta dentro do painel (pré-visualização) — não conta visita
+const PREVIEW = new URLSearchParams(location.search).has("preview");
+
 function setupViews() {
   const el = $("#views");
   if (!el) return;
   readViews().then((n) => { if (el.textContent === "—") el.textContent = compact(n); }).catch(() => {});
+  if (PREVIEW) return;
   window.addEventListener("nohxx:revealed", async () => {
     try {
       el.textContent = compact(await bumpViews());
@@ -320,37 +324,99 @@ window.addEventListener("nohxx:console", async () => {
   mod.open();
 });
 
-/* ---------------- perfil: descrição + música ---------------- */
-async function setupProfile() {
-  const audio = $("#audio");
-  if (!audio) return;
-  const p = await loadProfile();
+/* ---------------- perfil: descrição + música + papel de parede ---------------- */
+const setLink = (el, text, href) => {
+  if (!el) return;
+  if (text) el.textContent = text;
+  const u = safeUrl(href);
+  if (u && !isFs(u)) el.href = u; else el.removeAttribute("href");
+};
+
+/** Aplica o perfil na index (também usado ao vivo pela pré-visualização do painel). */
+async function applyProfile(p, { withAudio = true } = {}) {
   const s = p.song || {};
   const quote = $("#quote");
-  if (p.quote && quote) {
+  if (quote && typeof p.quote === "string") {
     quote.textContent = p.quote;
     quote.dataset.final = p.quote;
   }
-  const setLink = (el, text, href) => {
-    if (!el) return;
-    if (text) el.textContent = text;
-    const u = safeUrl(href);
-    if (u && !isFs(u)) el.href = u; else el.removeAttribute("href");
-  };
   setLink($("#song-name"), s.title, s.trackUrl);
   setLink($("#artist-name"), s.artist, s.artistUrl);
   const art = $(".player__art");
   if (art && s.cover && safeUrl(s.cover)) {
     resolveUrl(s.cover).then((u) => { art.src = u; art.alt = "Capa: " + (s.title || ""); }).catch(() => {});
   }
-  if (s.audio && safeUrl(s.audio) && !audio.src.endsWith(s.audio)) {
+  const audio = $("#audio");
+  if (withAudio && audio && s.audio && safeUrl(s.audio) && audio.dataset.ref !== s.audio) {
     try {
       const url = await resolveUrl(s.audio);
       const wasPlaying = !audio.paused;
       audio.src = url;
+      audio.dataset.ref = s.audio;
       if (wasPlaying) audio.play().catch(() => {});
     } catch (err) { console.warn("[profile] áudio indisponível:", err.message); }
   }
+}
+
+/* Papel de parede: vídeo (webm/mp4) ou imagem (jpg/png/gif/webp), por link ou arquivo enviado. */
+const VIDEO_EXT = /\.(webm|mp4|m4v|mov|ogv)(\?|#|$)/i;
+export function wallpaperKind(wp) {
+  if (!wp?.url) return "";
+  if (wp.kind === "video" || wp.kind === "image") return wp.kind;
+  return VIDEO_EXT.test(wp.url) ? "video" : "image";
+}
+let wallRef = "";
+async function applyWallpaper(wp) {
+  const bg = $(".bg");
+  if (!bg) return;
+  const ref = wp?.url ? safeUrl(wp.url) : "";
+  if (ref === wallRef) return;
+  wallRef = ref;
+  const video = bg.querySelector("video");
+  bg.querySelector(".bg__img")?.remove();
+  if (!video.dataset.default) video.dataset.default = video.currentSrc || video.querySelector("source")?.src || "";
+  if (!ref) { // volta ao padrão
+    if (video.dataset.custom) { video.src = video.dataset.default; delete video.dataset.custom; video.play().catch(() => {}); }
+    video.hidden = false;
+    return;
+  }
+  let url;
+  try { url = await resolveUrl(ref); } catch (err) { console.warn("[wallpaper] indisponível:", err.message); return; }
+  if (wallRef !== ref) return; // trocou de novo enquanto carregava
+  if (wallpaperKind(wp) === "video") {
+    video.hidden = false;
+    video.src = url;
+    video.dataset.custom = "1";
+    video.play().catch(() => {});
+  } else {
+    video.pause();
+    video.hidden = true;
+    const img = document.createElement("div");
+    img.className = "bg__img";
+    img.style.backgroundImage = `url("${url.replace(/"/g, "%22")}")`;
+    bg.prepend(img);
+  }
+}
+
+async function setupProfile() {
+  if (location.pathname.endsWith("nx.html") || PREVIEW) return; // na prévia, quem manda os dados é o painel
+  const p = await loadProfile();
+  applyWallpaper(p.wallpaper);
+  if ($("#audio")) applyProfile(p, { withAudio: !PREVIEW });
+}
+
+/* Pré-visualização: o painel manda o rascunho e a página aplica na hora. */
+if (PREVIEW) {
+  document.documentElement.classList.add("is-preview");
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || e.data?.nx !== "preview") return;
+    const { profile, views } = e.data;
+    if (profile) { applyProfile(profile, { withAudio: false }); applyWallpaper(profile.wallpaper); }
+    if (Number.isFinite(views) && $("#views")) $("#views").textContent = compact(views);
+  });
+  // links não navegam dentro da pré-visualização
+  document.addEventListener("click", (e) => { if (e.target.closest("a[href]")) e.preventDefault(); }, true);
+  window.parent?.postMessage({ nx: "preview-ready" }, location.origin);
 }
 
 setupProfile();

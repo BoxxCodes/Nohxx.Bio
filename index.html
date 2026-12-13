@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-glass-appearance="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,10 +18,13 @@
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <link rel="stylesheet" href="css/index.css">
+  <link rel="stylesheet" href="vendor/liquid-glass/liquid-glass.css">
+  <link rel="stylesheet" href="css/refine.css?v=16">
 
   <!-- Scripts -->
+  <script src="vendor/liquid-glass/liquid-glass.js" defer></script>
   <script src="scripts/icons.js" defer></script>
-  <script src="scripts/common.js" defer></script>
+  <script src="scripts/common.js?v=16" defer></script>
   <script src="scripts/index.js" defer></script>
   <script type="module" src="scripts/ascii/fx.js"></script>
   <script type="module" src="scripts/live.js"></script>
@@ -64,17 +67,17 @@
     </div>
     <div class="hud__clock" data-clock></div>
     <div class="hud__right">
-      <button class="btn" data-about>
+      <button class="btn glass" data-about data-glass-interactive>
         <i data-icon="circle-help"></i><span class="btn__label">About</span>
       </button>
-      <button class="btn btn--icon" data-menu aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+      <button class="btn btn--icon glass" data-menu aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
         <i data-icon="menu"></i>
       </button>
     </div>
   </header>
 
   <!-- ===================== Menu lateral ===================== -->
-  <aside class="menu" id="menu" aria-hidden="true">
+  <aside class="menu glass" id="menu" aria-hidden="true">
     <div class="menu__head">
       <span>// MENU</span>
       <button class="x-btn" data-menu aria-label="Fechar menu"><i data-icon="x"></i></button>
@@ -98,7 +101,7 @@
       <div class="panel__bar">
         <span class="panel__dots"><i></i><i></i><i></i></span>
         <span><b>root@nohxx</b>:~/profile$</span>
-        <span class="sync" id="sync" data-tip="Nome e avatar vêm da Steam">STEAM SYNC <i></i></span>
+        <span class="sync" id="sync" data-tip="Status da Steam">STEAM <b class="sync__state" id="sync-state">SYNC</b> <i></i></span>
       </div>
 
       <div class="panel__body">
@@ -173,7 +176,6 @@
 
         <footer class="card__foot">
           <span class="ih" data-ih data-tip="Visitas totais"><i data-icon="eye"></i> <b id="views">—</b> views</span>
-          <span>[space] play · [←/→] 5s</span>
         </footer>
       </div>
     </article>

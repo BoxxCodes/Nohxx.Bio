@@ -1,115 +1,133 @@
 /*
  * dash.js — painel (nx.html). Exige sessão com permissão; sem ela, volta ao site.
+ * Abas: Perfil (descrição, música, papel de parede, views + prévia ao vivo), Specs e Storage.
  */
 import { signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { loadSite, loadDefault, saveSite, loadProfile, saveProfile, readViews, resetViews } from "./firebase.js";
 import { uploadFile, fileMeta, resolveUrl, deleteFile, isFs, fmtSize, MAX_SIZE } from "./files.js";
 import { loadDb, computeBench, brandLogo, brandName } from "./bench.js";
-import { auth, authReady, wait, esc, icon, userLabel, verifyAdmin, createTerm, BANNER } from "./term.js";
+import { auth, authReady, wait, esc, icon, userLabel, verifyAdmin } from "./term.js";
 
 const $ = (s, r = document) => r.querySelector(s);
-const term = createTerm($("#t-out"), $("#t-log"));
 const main = $("#t-main");
 let current = null; // editor aberto: { name, dirty, save() }
+
+/* ======================================================================
+   Avisos (canto inferior direito)
+   ====================================================================== */
+const log = (() => {
+  const box = $("#toasts");
+  function show(html, kind = "", ms = 3200) {
+    const t = document.createElement("div");
+    t.className = `toast ${kind ? "is-" + kind : ""}`;
+    t.innerHTML = `<span>${html}</span>`;
+    box.append(t);
+    while (box.children.length > 4) box.firstElementChild.remove();
+    const close = () => { t.classList.add("is-out"); setTimeout(() => t.remove(), 300); };
+    if (ms) setTimeout(close, ms);
+    return { t, close };
+  }
+  return {
+    ok: (h) => show(h, "ok"),
+    err: (h) => show(h, "err", 5200),
+    info: (h) => show(h),
+    /** mostra "trabalhando…" enquanto a promessa corre; devolve o resultado */
+    async task(label, promise) {
+      const { t, close } = show(esc(label) + "…", "busy", 0);
+      try {
+        const r = await promise;
+        t.className = "toast is-ok";
+        setTimeout(close, 1400);
+        return r;
+      } catch (err) {
+        t.className = "toast is-err";
+        t.firstElementChild.innerHTML = `${esc(label)} — falhou`;
+        setTimeout(close, 5200);
+        throw err;
+      }
+    },
+  };
+})();
 
 /* ======================================================================
    Entrada
    ====================================================================== */
 (async function start() {
-  term.print(`<pre class="t-banner t-banner--sm">${esc(BANNER)}</pre>`);
-  await term.task("restaurando sessão", authReady);
+  await authReady;
   const u = auth.currentUser;
-  const ok = u && (await term.task("verificando permissões", verifyAdmin(u)).catch(() => false));
+  const ok = u && (await verifyAdmin(u).catch(() => false));
   if (!ok) {
-    $("#t-state").textContent = "LOCKED";
-    term.print(`<span class="t-big t-err">ACCESS DENIED</span>`);
-    main.innerHTML = `<p class="t-dim">sem sessão válida. voltando ao site…</p>`;
-    await wait(2200);
+    $("#adm-lock").classList.add("is-denied");
+    $("#adm-lock-msg").textContent = "acesso negado — voltando ao site…";
+    await wait(1600);
     location.replace("index.html");
     return;
   }
-  document.body.classList.add("is-root");
-  $("#t-state").textContent = "ROOT";
-  $("#t-user").textContent = userLabel(u);
-  term.print(`<span class="t-ok">✓</span> acesso liberado — <b>${esc(userLabel(u))}</b>. digite <b>help</b> ou use as abas.`);
+  const name = userLabel(u);
+  $("#t-user").textContent = name;
+  $("#t-avatar").textContent = name.slice(0, 1);
+  document.body.classList.remove("is-locked");
   setupChrome();
-  run(location.hash.slice(1) || "specs");
+  go(location.hash.slice(1) || "profile");
 })();
 
 const TABS = [
-  ["specs", "cpu", "specs"],
-  ["storage", "folder-open", "storage"],
-  ["profile", "audio-lines", "música & descrição"],
-  ["views", "eye", "views"],
+  ["profile", "user", "Perfil"],
+  ["specs", "cpu", "Specs"],
+  ["storage", "folder-open", "Storage"],
 ];
 
 function setupChrome() {
-  $("#t-tabs").innerHTML = TABS.map(([id, ic, name], i) =>
-    `<button class="t-tab ih" data-tab="${id}">${icon(ic)}<span>[${i + 1}] ${name}</span></button>`).join("");
-  $("#t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) run(b.dataset.tab); });
-  $("#t-logout").addEventListener("click", () => run("logout"));
-  $("#t-cmd").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const input = $("#t-cmd input");
-    const v = input.value.trim();
-    input.value = "";
-    if (v) { term.print(`<span class="t-prompt">$</span> ${esc(v)}`, "t-echo"); run(v); }
-  });
+  $("#t-tabs").innerHTML = TABS.map(([id, ic, label]) =>
+    `<button class="adm__tab" type="button" data-tab="${id}">${icon(ic)}<span>${label}</span></button>`).join("");
+  $("#t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
+  $("#t-logout").addEventListener("click", logout);
   window.addEventListener("beforeunload", (e) => { if (current?.dirty) { e.preventDefault(); e.returnValue = ""; } });
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); current?.save?.(); }
   });
 }
 
-const HELP = [
-  ["specs", "editar a página My Specs"],
-  ["storage", "arquivos da página My Storage (upload)"],
-  ["profile", "música e descrição do perfil"],
-  ["views", "contador de visitas"],
-  ["save", "salvar (ou Ctrl+S)"],
-  ["clear", "limpar o log"],
-  ["site", "abrir o site"],
-  ["logout", "encerrar a sessão"],
-];
-
-async function run(command) {
-  const c = command.toLowerCase().trim();
-  const go = (name, fn) => {
-    if (current?.dirty && current.name !== name && !confirm("Há alterações não salvas. Continuar mesmo assim?")) return;
-    view(name);
-    fn();
-  };
-  switch (c) {
-    case "1": case "specs": return go("specs", () => openEditor("specs"));
-    case "2": case "storage": return go("storage", () => openEditor("storage"));
-    case "3": case "profile": return go("profile", openProfile);
-    case "4": case "views": return go("views", openViews);
-    case "save": return current?.save ? current.save() : term.print(`<span class="t-dim">nada para salvar aqui.</span>`);
-    case "help": return term.print(HELP.map(([k, d]) => `<b>${k.padEnd(8)}</b> <span class="t-dim">${d}</span>`).join("<br>"), "t-pre");
-    case "clear": $("#t-out").innerHTML = ""; return;
-    case "site": return window.open("index.html", "_blank");
-    case "logout": case "exit":
-      if (current?.dirty && !confirm("Há alterações não salvas. Sair mesmo assim?")) return;
-      current = null;
-      await term.task("encerrando sessão", signOut(auth));
-      location.replace("index.html");
-      return;
-    default: term.print(`<span class="t-err">comando não encontrado:</span> ${esc(command)}`);
-  }
-}
-
-function view(name) {
+function go(name) {
+  if (!TABS.some(([id]) => id === name)) name = "profile";
+  if (current?.dirty && current.name !== name && !confirm("Há alterações não salvas. Continuar mesmo assim?")) return;
   history.replaceState(null, "", "#" + name);
-  document.querySelectorAll(".t-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === name));
-  main.onclick = main.oninput = main.onchange = null;
+  document.querySelectorAll(".adm__tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === name));
+  main.onclick = main.oninput = main.onchange = main.onsubmit = null;
   current = null;
   main.scrollTop = 0;
+  main.innerHTML = `<p class="adm__loading">carregando…</p>`;
+  (name === "profile" ? openProfile() : openEditor(name)).catch(() => {
+    main.innerHTML = `<p class="adm__loading t-err">não foi possível carregar.</p>`;
+  });
 }
 
-function markDirty(ed) {
-  if (ed.dirty) return;
-  ed.dirty = true;
-  $(".ed__dirty", main)?.removeAttribute("hidden");
+async function logout() {
+  if (current?.dirty && !confirm("Há alterações não salvas. Sair mesmo assim?")) return;
+  current = null;
+  await log.task("encerrando sessão", signOut(auth)).catch(() => {});
+  location.replace("index.html");
+}
+
+function setDirty(ed, on = true) {
+  ed.dirty = on;
+  $(".ed__dirty", main)?.toggleAttribute("hidden", !on);
+}
+
+function toolbar(title, sub, page, extra = "") {
+  return `
+    <header class="ed__bar">
+      <div class="ed__title">
+        <h1>${title}</h1>
+        <p>${sub} <span class="ed__dirty" hidden>alterações não salvas</span></p>
+      </div>
+      <div class="ed__tools">
+        ${extra}
+        ${page ? `<a class="t-btn ih" href="${page}" target="_blank" rel="noopener">${icon("external-link")}<span>ver página</span></a>` : ""}
+        <button class="t-btn t-btn--main ih" type="button" data-act="save">${icon("check")}<span>salvar</span></button>
+      </div>
+    </header>
+    <div class="t-uploads" id="t-uploads"></div>`;
 }
 
 /* ======================================================================
@@ -117,11 +135,11 @@ function markDirty(ed) {
    ====================================================================== */
 const drops = {}; // chave -> função(files)
 
-function dropHTML(key, { accept = "", multiple = false, label = "solte arquivos aqui", compact = false } = {}) {
+function dropHTML(key, { accept = "", multiple = false, label = "solte arquivos aqui" } = {}) {
   return `
-    <div class="drop ${compact ? "drop--compact" : ""}" data-drop="${key}">
+    <div class="drop" data-drop="${key}">
       ${icon("upload")}
-      <span class="drop__label">${esc(label)}</span>
+      <span>${esc(label)}</span>
       <span class="t-dim">ou</span>
       <label class="t-btn ih">${icon("folder-open")}<span>selecionar</span>
         <input type="file" data-drop-input="${key}" ${accept ? `accept="${accept}"` : ""} ${multiple ? "multiple" : ""} hidden>
@@ -129,7 +147,6 @@ function dropHTML(key, { accept = "", multiple = false, label = "solte arquivos 
     </div>`;
 }
 
-// eventos globais de arrastar (delegados)
 let dragDepth = 0;
 document.addEventListener("dragenter", (e) => { if (e.dataTransfer?.types?.includes("Files")) { dragDepth++; document.body.classList.add("is-dragging"); } });
 document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("is-dragging"); } });
@@ -154,34 +171,305 @@ document.addEventListener("change", (e) => {
   if (input && input.files.length) { drops[input.dataset.dropInput]?.([...input.files]); input.value = ""; }
 });
 
-/** Envia com barra de progresso no topo; devolve "fs:id" ou null. */
+/** Envia com barra de progresso; devolve "fs:id" ou null. */
 async function upload(file) {
   if (file.size > MAX_SIZE) {
-    term.print(`<span class="t-err">${esc(file.name)}</span> passa de ${fmtSize(MAX_SIZE)}.`);
+    log.err(`<b>${esc(file.name)}</b> passa de ${fmtSize(MAX_SIZE)}.`);
     return null;
   }
-  const list = $("#t-uploads");
   const row = document.createElement("div");
   row.className = "up";
   row.innerHTML = `${icon("upload")}<span class="up__name">${esc(file.name)}</span><span class="up__bar"><i></i></span><span class="up__pct">0%</span>`;
-  list.append(row);
+  $("#t-uploads")?.append(row);
   const bar = $("i", row), pct = $(".up__pct", row);
   try {
-    const ref = await term.task(`upload ${file.name} (${fmtSize(file.size)})`, uploadFile(file, (p) => {
+    const ref = await uploadFile(file, (p) => {
       bar.style.width = `${Math.round(p * 100)}%`;
       pct.textContent = `${Math.round(p * 100)}%`;
-    }));
+    });
     row.classList.add("is-done");
-    setTimeout(() => row.remove(), 2500);
+    setTimeout(() => row.remove(), 2000);
     return ref;
   } catch {
     row.classList.add("is-fail");
     pct.textContent = "erro";
+    log.err(`falha ao enviar <b>${esc(file.name)}</b>.`);
     setTimeout(() => row.remove(), 5000);
     return null;
   }
 }
 
+/** apaga do armazenamento os arquivos que saíram dos dados salvos */
+async function purge(ed) {
+  const used = new Set(JSON.stringify(ed.sections ?? ed.data).match(/fs:[a-z0-9]+/g) || []);
+  const gone = [...new Set(ed.trash.filter((r) => isFs(r) && !used.has(r)))];
+  ed.trash = [];
+  for (const r of gone) await deleteFile(r).catch(() => {});
+}
+
+function fieldHTML(f, value, path) {
+  const cls = `ed__f ${f.grow ? "ed__f--grow" : ""}`;
+  if (f.type === "bool") return `<label class="${cls} ed__f--bool"><input type="checkbox" data-path="${path}" ${value ? "checked" : ""}><span>${f.label}</span></label>`;
+  if (f.type === "select") return `<label class="${cls}"><span>${f.label}</span><select data-path="${path}">${f.options.map((o) => `<option ${o === value ? "selected" : ""}>${o}</option>`).join("")}</select></label>`;
+  if (f.type === "textarea") return `<label class="${cls} ed__f--area"><span>${f.label}</span><textarea data-path="${path}" rows="${f.rows || 3}" maxlength="${f.max || 300}" spellcheck="false">${esc(value)}</textarea></label>`;
+  return `<label class="${cls}" ${f.size ? `style="--w:${f.size}ch"` : ""}><span>${f.label}</span><input data-path="${path}" value="${esc(value)}" spellcheck="false" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ""}></label>`;
+}
+
+function setPath(obj, path, value) {
+  const keys = path.split(".");
+  let o = obj;
+  for (let k = 0; k < keys.length - 1; k++) o = o[keys[k]] ??= {};
+  o[keys.at(-1)] = value;
+}
+
+/* ======================================================================
+   Perfil: descrição, música, papel de parede, views + prévia ao vivo
+   ====================================================================== */
+const VIDEO_EXT = /\.(webm|mp4|m4v|mov|ogv)(\?|#|$)/i;
+const wallKind = (wp) => (!wp?.url ? "" : wp.kind === "video" || wp.kind === "image" ? wp.kind : VIDEO_EXT.test(wp.url) ? "video" : "image");
+
+// a prévia (index.html?preview=1) avisa quando está pronta para receber o rascunho
+window.addEventListener("message", (e) => {
+  if (e.origin === location.origin && e.data?.nx === "preview-ready") current?.onPreviewReady?.(e.source);
+});
+
+async function openProfile() {
+  const [data, views] = await Promise.all([loadProfile(), readViews().catch(() => 0)]);
+  const ed = {
+    name: "profile", dirty: false, trash: [], views,
+    data: { quote: data.quote || "", song: { ...data.song }, wallpaper: { url: data.wallpaper?.url || "", kind: data.wallpaper?.kind || "" } },
+  };
+  current = ed;
+
+  main.innerHTML = `
+    ${toolbar("Perfil", "descrição, música, papel de parede e views", "index.html")}
+    <div class="pf-grid">
+      <div class="pf-col" id="pf-form"></div>
+      <aside class="pv" aria-label="Prévia do perfil">
+        <div class="pv__bar">
+          <h2>prévia ao vivo</h2>
+          <div class="pv__seg" role="group" aria-label="Tamanho da prévia">
+            <button type="button" data-pv="desktop" aria-pressed="true">desktop</button>
+            <button type="button" data-pv="mobile" aria-pressed="false">celular</button>
+          </div>
+        </div>
+        <div class="pv__frame" id="pv-frame"><iframe src="index.html?preview=1" title="Prévia do perfil" tabindex="-1" loading="eager"></iframe></div>
+        <p class="pv__note">mostra o rascunho — só vai para o site ao salvar.</p>
+      </aside>
+    </div>`;
+
+  /* ---- prévia ---- */
+  const frame = $("#pv-frame"), iframe = $("iframe", frame);
+  const fit = () => {
+    const pw = parseFloat(getComputedStyle(frame).getPropertyValue("--pw")) || 1280;
+    frame.style.setProperty("--k", (frame.clientWidth / pw).toFixed(4));
+  };
+  new ResizeObserver(fit).observe(frame);
+  frame.addEventListener("transitionend", fit);
+  let pvTimer = 0;
+  ed.post = (now) => {
+    clearTimeout(pvTimer);
+    pvTimer = setTimeout(() => {
+      iframe.contentWindow?.postMessage({ nx: "preview", profile: structuredClone(ed.data), views: ed.views }, location.origin);
+    }, now ? 0 : 160);
+  };
+  ed.onPreviewReady = (src) => {
+    if (src !== iframe.contentWindow) return;
+    frame.classList.add("is-ready");
+    ed.post(true);
+  };
+
+  /* ---- formulário ---- */
+  const form = $("#pf-form");
+  ed.render = () => {
+    const s = ed.data.song, wp = ed.data.wallpaper, kind = wallKind(wp);
+    form.innerHTML = `
+      <section class="ed__sec">
+        <h2 class="ed__lg">Descrição</h2>
+        ${fieldHTML({ label: "frase do perfil", type: "textarea", grow: true, max: 300 }, ed.data.quote, "quote")}
+      </section>
+
+      <section class="ed__sec">
+        <h2 class="ed__lg">Música</h2>
+        <div class="pf">
+          <div class="pf__media">
+            <div class="pf__cover" data-drop="cover">
+              <img data-res="cover" alt="Capa">
+              <span class="pf__hint">${icon("upload")} arraste</span>
+            </div>
+            <label class="t-btn ih">${icon("folder-open")}<span>trocar capa</span><input type="file" accept="image/*" data-drop-input="cover" hidden></label>
+          </div>
+          <div class="pf__fields">
+            <div class="ed__row">
+              ${fieldHTML({ label: "título", grow: true }, s.title, "song.title")}
+              ${fieldHTML({ label: "artista", grow: true }, s.artist, "song.artist")}
+            </div>
+            <div class="ed__row">
+              ${fieldHTML({ label: "link da faixa", grow: true, placeholder: "https://open.spotify.com/track/..." }, s.trackUrl, "song.trackUrl")}
+              ${fieldHTML({ label: "link do artista", grow: true, placeholder: "https://open.spotify.com/artist/..." }, s.artistUrl, "song.artistUrl")}
+            </div>
+            <div class="pf__audio">
+              <audio controls preload="none" data-res="audio"></audio>
+              <span class="ed__fs t-dim" data-audio-meta>${isFs(s.audio) ? "arquivo enviado" : esc(s.audio)}</span>
+            </div>
+            ${dropHTML("audio", { accept: "audio/*", label: "trocar áudio (mp3, ogg, opus, wav…)" })}
+          </div>
+        </div>
+      </section>
+
+      <section class="ed__sec">
+        <h2 class="ed__lg">Papel de parede</h2>
+        <div class="wp">
+          <div class="wp__thumb" id="wp-thumb"><span>${kind ? (kind === "video" ? "vídeo" : "imagem") : "padrão"}</span></div>
+          <div class="wp__body">
+            <div class="wp__url">
+              ${fieldHTML({ label: "link (webm, mp4, jpg, png, gif, webp)", placeholder: "https://… ou deixe vazio para o padrão" }, isFs(wp.url) ? "" : wp.url, "wallpaper.url")}
+              <button class="t-btn ih" type="button" data-act="wp-default" ${wp.url ? "" : "disabled"}>${icon("refresh-cw")}<span>padrão</span></button>
+            </div>
+            ${isFs(wp.url) ? `<span class="ed__fs" data-fs="${esc(wp.url)}">${icon("hard-drive-download")} carregando…</span>` : ""}
+            ${dropHTML("wallpaper", { accept: "image/*,video/webm,video/mp4", label: "ou envie um arquivo" })}
+          </div>
+        </div>
+      </section>
+
+      <section class="ed__sec">
+        <h2 class="ed__lg">Views</h2>
+        <div class="vw">
+          <p class="vw__n" id="t-vn">${ed.views.toLocaleString("pt-BR")}</p>
+          <span class="t-dim">visitas totais<br>(uma por sessão)</span>
+          <form class="vw__set" id="t-vset">
+            <label class="t-field"><input name="n" type="number" min="0" step="1" value="${ed.views}" aria-label="Novo valor"></label>
+            <button class="t-btn ih" type="submit">${icon("check")}<span>definir</span></button>
+            <button class="t-btn t-btn--danger ih" type="button" data-act="zero">${icon("refresh-cw")}<span>zerar</span></button>
+          </form>
+        </div>
+      </section>`;
+
+    resolveUrl(s.cover).then((u) => { const img = $('[data-res="cover"]', form); if (img) img.src = u; }).catch(() => {});
+    resolveUrl(s.audio).then((u) => { const a = $('[data-res="audio"]', form); if (a) a.src = u; }).catch(() => {});
+    if (isFs(s.audio)) fileMeta(s.audio).then((m) => { const el = $("[data-audio-meta]", form); if (el && m) el.textContent = `${m.name} · ${fmtSize(m.size)}`; }).catch(() => {});
+    hydrateFsMeta(form);
+    thumb();
+    ed.post();
+  };
+
+  // miniatura do papel de parede
+  let thumbRef = null;
+  const thumb = async () => {
+    const box = $("#wp-thumb", form);
+    if (!box) return;
+    const wp = ed.data.wallpaper, kind = wallKind(wp);
+    const label = kind ? (kind === "video" ? "vídeo" : "imagem") : "padrão";
+    box.lastElementChild.textContent = label;
+    const ref = wp.url || "assets/backgrounds/within-monochrome.webm";
+    if (thumbRef === ref && box.querySelector("img,video")) return;
+    thumbRef = ref;
+    box.querySelector("img,video")?.remove();
+    let url;
+    try { url = await resolveUrl(ref); } catch { return; }
+    if (thumbRef !== ref) return;
+    const el = document.createElement(kind === "image" ? "img" : "video");
+    if (el.tagName === "VIDEO") Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true });
+    el.alt = "";
+    el.src = url;
+    box.prepend(el);
+  };
+
+  ed.save = async () => {
+    try {
+      await log.task("salvando perfil", saveProfile(ed.data));
+      setDirty(ed, false);
+      await purge(ed);
+      log.ok("perfil publicado.");
+    } catch { log.err("não foi possível salvar."); }
+  };
+
+  const replace = (key, ok, what) => async ([f]) => {
+    if (!f) return;
+    if (!ok(f)) return log.err(`<b>${esc(f.name)}</b> não parece ser ${what}.`);
+    const ref = await upload(f);
+    if (!ref) return;
+    if (key === "wallpaper") {
+      ed.trash.push(ed.data.wallpaper.url);
+      ed.data.wallpaper = { url: ref, kind: f.type.startsWith("video/") ? "video" : "image" };
+    } else {
+      ed.trash.push(ed.data.song[key]);
+      ed.data.song[key] = ref;
+    }
+    ed.render();
+    await ed.save(); // salva na hora para não deixar arquivo solto
+  };
+  drops.cover = replace("cover", (f) => f.type.startsWith("image/"), "uma imagem");
+  drops.audio = replace("audio", (f) => f.type.startsWith("audio/"), "um áudio");
+  drops.wallpaper = replace("wallpaper", (f) => /^(image|video)\//.test(f.type), "uma imagem ou vídeo");
+
+  main.oninput = (e) => {
+    const el = e.target.closest("[data-path]");
+    if (!el) return;
+    if (el.dataset.path === "wallpaper.url") {
+      if (isFs(ed.data.wallpaper.url)) ed.trash.push(ed.data.wallpaper.url);
+      ed.data.wallpaper = { url: el.value.trim(), kind: "" };
+      $('[data-act="wp-default"]', form).disabled = !ed.data.wallpaper.url;
+      $("[data-fs]", form)?.remove();
+      clearTimeout(ed.thumbTimer);
+      ed.thumbTimer = setTimeout(thumb, 400);
+    } else {
+      setPath(ed.data, el.dataset.path, el.value);
+    }
+    setDirty(ed);
+    ed.post();
+  };
+
+  const applyViews = async (n) => {
+    try {
+      await log.task(`views = ${n}`, resetViews(n));
+      ed.views = n;
+      $("#t-vn").textContent = n.toLocaleString("pt-BR");
+      $('#t-vset [name="n"]').value = n;
+      ed.post(true);
+    } catch { /* aviso já mostrado */ }
+  };
+  main.onsubmit = (e) => {
+    if (e.target.id !== "t-vset") return;
+    e.preventDefault();
+    applyViews(Math.max(0, parseInt(new FormData(e.target).get("n"), 10) || 0));
+  };
+
+  main.onclick = (e) => {
+    const pv = e.target.closest("[data-pv]");
+    if (pv) {
+      frame.classList.toggle("is-mobile", pv.dataset.pv === "mobile");
+      document.querySelectorAll("[data-pv]").forEach((b) => b.setAttribute("aria-pressed", b === pv));
+      requestAnimationFrame(fit);
+      return;
+    }
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    if (b.dataset.act === "save") return ed.save();
+    if (b.dataset.act === "zero") return confirm("Zerar o contador de views?") && applyViews(0);
+    if (b.dataset.act === "wp-default") {
+      ed.trash.push(ed.data.wallpaper.url);
+      ed.data.wallpaper = { url: "", kind: "" };
+      setDirty(ed);
+      ed.render();
+    }
+  };
+
+  ed.render();
+}
+
+function hydrateFsMeta(root = main) {
+  root.querySelectorAll("[data-fs]").forEach(async (el) => {
+    const meta = await fileMeta(el.dataset.fs).catch(() => null);
+    el.innerHTML = meta
+      ? `${icon("hard-drive-download")} <b>${esc(meta.name)}</b> <span class="t-dim">· ${fmtSize(meta.size)} · enviado</span>`
+      : `<span class="t-err">arquivo não encontrado</span>`;
+  });
+}
+
+/* ======================================================================
+   Editor genérico (specs / storage)
+   ====================================================================== */
 const TEXT_EXT = /\.(cfg|txt|ini|json|md|log|bat|ps1|sh|xml|yml|yaml|csv|vcfg)$/i;
 const ZIP_EXT = /\.(zip|rar|7z|tar|gz)$/i;
 const ext = (n) => (n.match(/\.([^.]+)$/)?.[1] || "file").toUpperCase();
@@ -197,12 +485,9 @@ function itemFromFile(file, ref) {
   };
 }
 
-/* ======================================================================
-   Editor genérico (specs / storage)
-   ====================================================================== */
 const SCHEMAS = {
   specs: {
-    title: "SPECS", page: "configs.html",
+    title: "Specs", sub: "página My Specs", page: "configs.html",
     section: [
       { key: "title", label: "título", size: 12 },
       { key: "tag", label: "tag", size: 10 },
@@ -218,7 +503,7 @@ const SCHEMAS = {
     newItem: () => ({ k: "", v: "" }),
   },
   storage: {
-    title: "STORAGE", page: "storage.html", uploads: true,
+    title: "Storage", sub: "página My Storage", page: "storage.html", uploads: true,
     section: [
       { key: "title", label: "título", size: 14 },
       { key: "tag", label: "tag", size: 12 },
@@ -240,35 +525,38 @@ const SCHEMAS = {
 
 async function openEditor(name) {
   const schema = SCHEMAS[name];
-  main.innerHTML = `<p class="t-dim">carregando ${name}…</p>`;
-  const data = await term.task(`lendo site/${name}`, loadSite(name));
+  const data = await loadSite(name);
   const ed = { name, schema, sections: structuredClone(data.sections || []), dirty: false, trash: [] };
   // specs: o bloco de score só aparece na página se estiver ligado aqui
   if (name === "specs") ed.extra = { showBench: data.showBench !== false };
   current = ed;
 
+  main.innerHTML = `${toolbar(schema.title, schema.sub, schema.page,
+    `<button class="t-btn t-btn--ghost ih" type="button" data-act="defaults">${icon("refresh-cw")}<span>padrão</span></button>`)}
+    <div id="ed-body"></div>`;
+  const body = $("#ed-body");
+
   ed.render = () => {
-    main.innerHTML = `
-      ${toolbar(schema.title, `${ed.sections.length} seções`, ed.dirty, schema.page, `<button class="t-btn ih" data-act="add-section">${icon("plus")}<span>seção</span></button>
-        <button class="t-btn ih" data-act="defaults">${icon("refresh-cw")}<span>padrão</span></button>`)}
-      ${name === "specs" ? `<div class="ed__bench">
-        <label class="t-switch"><input type="checkbox" data-bench-show ${ed.extra.showBench ? "checked" : ""}><span class="t-switch__ui" aria-hidden="true"></span><span>exibir o bloco <b>Score</b> na página My Specs</span></label>
+    body.innerHTML = `
+      ${name === "specs" ? `<section class="ed__sec ed__bench">
+        <label class="t-switch"><input type="checkbox" data-bench-show ${ed.extra.showBench ? "checked" : ""}><span class="t-switch__ui" aria-hidden="true"></span><span>exibir o bloco <b>Score</b> na página</span></label>
         <div class="ed__detect" id="ed-detect" aria-live="polite"></div>
-      </div>` : ""}
-      ${ed.sections.map((s, i) => sectionHTML(schema, s, i, ed.sections.length)).join("")}`;
+      </section>` : ""}
+      ${ed.sections.map((s, i) => sectionHTML(schema, s, i, ed.sections.length)).join("")}
+      <button class="t-btn ih" type="button" data-act="add-section">${icon("plus")}<span>nova seção</span></button>`;
     if (name === "specs") detectParts(ed);
     if (schema.uploads) ed.sections.forEach((_, i) => registerSectionDrop(ed, i));
-    hydrateFsMeta();
+    hydrateFsMeta(body);
   };
 
   ed.save = async () => {
     try {
-      await term.task(`gravando site/${name}`, saveSite(name, ed.sections, ed.extra));
-      ed.dirty = false;
+      await log.task(`salvando ${name}`, saveSite(name, ed.sections, ed.extra));
+      setDirty(ed, false);
       await purge(ed);
       ed.render();
-      term.print(`<span class="t-ok">✓</span> ${name} publicado.`);
-    } catch { term.print(`<span class="t-err">não foi possível salvar.</span>`); }
+      log.ok(`${schema.title} publicado.`);
+    } catch { log.err("não foi possível salvar."); }
   };
 
   main.oninput = (e) => {
@@ -276,14 +564,13 @@ async function openEditor(name) {
     if (sw && ed.extra) {
       if (ed.extra.showBench === sw.checked) return;
       ed.extra.showBench = sw.checked;
-      term.print(`<span class="t-dim">score na página: ${sw.checked ? "visível" : "oculto"} (salve para publicar)</span>`);
-      markDirty(ed);
+      setDirty(ed);
       return;
     }
     const el = e.target.closest("[data-path]");
     if (!el) return;
     setPath(ed.sections, el.dataset.path, el.type === "checkbox" ? el.checked : el.value);
-    markDirty(ed);
+    setDirty(ed);
     if (name === "specs") detectParts(ed);
   };
   main.onchange = main.oninput;
@@ -319,7 +606,7 @@ async function openEditor(name) {
         break;
       default: return;
     }
-    markDirty(ed);
+    setDirty(ed);
     ed.render();
   };
 
@@ -336,9 +623,9 @@ function detectParts(ed) {
     try {
       const r = computeBench({ sections: ed.sections }, await loadDb());
       const row = (p, label) => p.match
-        ? `<span class="det is-ok">${brandLogo(p.brand, "det__logo")}<b>${label}</b> ${esc(p.match.name)} <i>${p.score}/1000</i></span>`
-        : `<span class="det is-miss">${brandLogo(p.brand, "det__logo")}<b>${label}</b> ${p.text ? `"${esc(p.text)}" não reconhecida${p.brand ? " · marca " + brandName(p.brand) : ""}` : "sem item " + label}</span>`;
-      box.innerHTML = `<span class="t-dim">score automático:</span> ${row(r.gpu, "GPU")} ${row(r.cpu, "CPU")}${r.total != null ? ` <span class="det"><b>GERAL</b> <i>${r.total}/1000</i></span>` : ""}`;
+        ? `<span class="det is-ok">${brandLogo(p.brand, "det__logo")}<b>${label}</b> ${esc(p.match.name)} <i>${p.score}</i></span>`
+        : `<span class="det is-miss">${brandLogo(p.brand, "det__logo")}<b>${label}</b> ${p.text ? `"${esc(p.text)}" não reconhecida${p.brand ? " · " + brandName(p.brand) : ""}` : "sem item " + label}</span>`;
+      box.innerHTML = `${row(r.gpu, "GPU")} ${row(r.cpu, "CPU")}${r.total != null ? ` <span class="det"><b>GERAL</b> <i>${r.total}</i></span>` : ""}`;
     } catch {
       box.innerHTML = `<span class="t-dim">score automático indisponível.</span>`;
     }
@@ -347,15 +634,16 @@ function detectParts(ed) {
 
 function registerSectionDrop(ed, i) {
   drops[`sec:${i}`] = async (files) => {
+    let added = false;
     for (const f of files) {
       const ref = await upload(f);
       if (!ref) continue;
       const sec = ed.sections[i] || ed.sections.at(-1);
       (sec.files ||= []).push(itemFromFile(f, ref));
-      ed.dirty = true;
+      added = true;
       ed.render();
     }
-    if (ed.dirty) { term.print(`<span class="t-dim">salvando automaticamente para não deixar arquivo solto…</span>`); await ed.save(); }
+    if (added) await ed.save(); // salva na hora para não deixar arquivo solto
   };
 }
 
@@ -371,44 +659,21 @@ function registerItemDrop(ed, i, j) {
     const fresh = itemFromFile(f, ref);
     Object.assign(it, { download: ref, filename: f.name, desc: it.desc || fresh.desc });
     if (sameView || (!it.link && fresh.link)) Object.assign(it, { link: fresh.link, linkLabel: it.linkLabel || "View" });
-    ed.dirty = true;
     ed.render();
     await ed.save();
   };
-}
-
-/** apaga do armazenamento os arquivos que saíram dos dados salvos */
-async function purge(ed) {
-  const used = new Set(JSON.stringify(ed.sections ?? ed.data).match(/fs:[a-z0-9]+/g) || []);
-  const gone = [...new Set(ed.trash.filter((r) => isFs(r) && !used.has(r)))];
-  ed.trash = [];
-  for (const r of gone) await term.task(`apagando arquivo ${r}`, deleteFile(r)).catch(() => {});
-}
-
-function toolbar(title, meta, dirty, page, extra = "") {
-  return `
-    <div class="ed__bar">
-      <span class="ed__title">${title} <span class="t-dim">· ${meta}</span> <span class="ed__dirty" ${dirty ? "" : "hidden"}>● não salvo</span></span>
-      <div class="ed__tools">
-        ${extra}
-        ${page ? `<a class="t-btn ih" href="${page}" target="_blank" rel="noopener">${icon("external-link")}<span>ver página</span></a>` : ""}
-        <button class="t-btn t-btn--main ih" data-act="save">${icon("check")}<span>salvar</span></button>
-      </div>
-    </div>
-    <div class="t-uploads" id="t-uploads"></div>`;
 }
 
 function sectionHTML(schema, s, i, total) {
   const list = s[schema.list] || [];
   if (schema.uploads) list.forEach((_, j) => registerItemDrop(current, i, j));
   return `
-    <fieldset class="ed__sec">
-      <legend>#${String(i + 1).padStart(2, "0")}</legend>
+    <section class="ed__sec">
       <div class="ed__row ed__row--head">
         ${schema.section.map((f) => fieldHTML(f, s[f.key], `${i}.${f.key}`)).join("")}
         <span class="ed__ops">
           ${opBtn("up-section", i, null, "↑", i === 0)}${opBtn("down-section", i, null, "↓", i === total - 1)}
-          <button class="t-ico ih t-ico--danger" data-act="del-section" data-i="${i}" aria-label="Remover seção">${icon("delete")}</button>
+          <button class="t-ico t-ico--danger" type="button" data-act="del-section" data-i="${i}" aria-label="Remover seção">${icon("delete")}</button>
         </span>
       </div>
       <div class="ed__items ${schema.card ? "ed__items--cards" : ""}">
@@ -418,158 +683,24 @@ function sectionHTML(schema, s, i, total) {
             ${schema.item.map((f) => fieldHTML(f, it[f.key], `${i}.${schema.list}.${j}.${f.key}`)).join("")}
             <span class="ed__ops">
               ${opBtn("up-item", i, j, "↑", j === 0)}${opBtn("down-item", i, j, "↓", j === list.length - 1)}
-              <button class="t-ico ih t-ico--danger" data-act="del-item" data-i="${i}" data-j="${j}" aria-label="Remover">${icon("delete")}</button>
+              <button class="t-ico t-ico--danger" type="button" data-act="del-item" data-i="${i}" data-j="${j}" aria-label="Remover">${icon("delete")}</button>
             </span>
             ${schema.uploads ? `
               <div class="ed__fsrow">
-                ${isFs(it.download) ? `<span class="ed__fs" data-fs="${esc(it.download)}">${icon("hard-drive-download")} carregando…</span>` : `<span class="t-dim">${it.download ? "link externo" : "sem arquivo"}</span>`}
+                ${isFs(it.download) ? `<span class="ed__fs" data-fs="${esc(it.download)}">${icon("hard-drive-download")} carregando…</span>` : `<span>${it.download ? "link externo" : "sem arquivo"}</span>`}
                 <label class="t-btn t-btn--ghost ih">${icon("upload")}<span>${isFs(it.download) ? "substituir" : "enviar"} arquivo</span>
                   <input type="file" data-drop-input="item:${i}:${j}" hidden>
                 </label>
-                <span class="t-dim">ou arraste aqui</span>
               </div>` : ""}
           </div>`).join("")}
       </div>
       <div class="ed__foot">
+        <button class="t-btn t-btn--ghost ih" type="button" data-act="add-item" data-i="${i}">${icon("plus")}<span>${schema.itemName}</span></button>
         ${schema.uploads ? dropHTML(`sec:${i}`, { multiple: true, label: "arraste arquivos para esta seção" }) : ""}
-        <button class="t-btn t-btn--ghost ih" data-act="add-item" data-i="${i}">${icon("plus")}<span>${schema.itemName}</span></button>
       </div>
-    </fieldset>`;
-}
-
-function hydrateFsMeta() {
-  main.querySelectorAll("[data-fs]").forEach(async (el) => {
-    const meta = await fileMeta(el.dataset.fs).catch(() => null);
-    el.innerHTML = meta
-      ? `${icon("hard-drive-download")} <b>${esc(meta.name)}</b> <span class="t-dim">· ${fmtSize(meta.size)} · armazenado</span>`
-      : `<span class="t-err">arquivo não encontrado</span>`;
-  });
+    </section>`;
 }
 
 function opBtn(act, i, j, glyph, disabled) {
-  return `<button class="t-ico" data-act="${act}" data-i="${i}" ${j !== null ? `data-j="${j}"` : ""} ${disabled ? "disabled" : ""} aria-label="${act}">${glyph}</button>`;
-}
-
-function fieldHTML(f, value, path) {
-  const cls = `ed__f ${f.grow ? "ed__f--grow" : ""}`;
-  if (f.type === "bool") return `<label class="${cls} ed__f--bool"><input type="checkbox" data-path="${path}" ${value ? "checked" : ""}><span>${f.label}</span></label>`;
-  if (f.type === "select") return `<label class="${cls}"><span>${f.label}</span><select data-path="${path}">${f.options.map((o) => `<option ${o === value ? "selected" : ""}>${o}</option>`).join("")}</select></label>`;
-  if (f.type === "textarea") return `<label class="${cls} ed__f--area"><span>${f.label}</span><textarea data-path="${path}" rows="${f.rows || 3}" maxlength="${f.max || 300}" spellcheck="false">${esc(value)}</textarea></label>`;
-  return `<label class="${cls}" ${f.size ? `style="--w:${f.size}ch"` : ""}><span>${f.label}</span><input data-path="${path}" value="${esc(value)}" spellcheck="false" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ""}></label>`;
-}
-
-function setPath(obj, path, value) {
-  const keys = path.split(".");
-  let o = obj;
-  for (let k = 0; k < keys.length - 1; k++) o = o[keys[k]];
-  o[keys.at(-1)] = value;
-}
-
-/* ======================================================================
-   Música & descrição
-   ====================================================================== */
-async function openProfile() {
-  main.innerHTML = `<p class="t-dim">carregando perfil…</p>`;
-  const data = await term.task("lendo site/profile", loadProfile());
-  const ed = { name: "profile", data: { quote: data.quote || "", song: { ...data.song } }, dirty: false, trash: [] };
-  current = ed;
-
-  ed.render = () => {
-    const s = ed.data.song;
-    main.innerHTML = `
-      ${toolbar("MÚSICA & DESCRIÇÃO", "perfil", ed.dirty, "index.html")}
-      <fieldset class="ed__sec">
-        <legend>DESCRIÇÃO</legend>
-        ${fieldHTML({ key: "quote", label: "frase do perfil", type: "textarea", grow: true, max: 300 }, ed.data.quote, "quote")}
-      </fieldset>
-      <fieldset class="ed__sec">
-        <legend>MÚSICA</legend>
-        <div class="pf">
-          <div class="pf__media">
-            <div class="pf__cover" data-drop="cover">
-              <img data-res="cover" alt="Capa">
-              <span class="pf__hint">${icon("upload")} arraste a capa</span>
-            </div>
-            <label class="t-btn ih">${icon("folder-open")}<span>trocar capa</span><input type="file" accept="image/*" data-drop-input="cover" hidden></label>
-          </div>
-          <div class="pf__fields">
-            <div class="ed__row">
-              ${fieldHTML({ key: "title", label: "título", grow: true }, s.title, "song.title")}
-              ${fieldHTML({ key: "artist", label: "artista", grow: true }, s.artist, "song.artist")}
-            </div>
-            <div class="ed__row">
-              ${fieldHTML({ key: "trackUrl", label: "link da faixa", grow: true, placeholder: "https://open.spotify.com/track/..." }, s.trackUrl, "song.trackUrl")}
-              ${fieldHTML({ key: "artistUrl", label: "link do artista", grow: true, placeholder: "https://open.spotify.com/artist/..." }, s.artistUrl, "song.artistUrl")}
-            </div>
-            <div class="pf__audio">
-              <span class="ed__f"><span>áudio atual</span></span>
-              <audio controls preload="none" data-res="audio"></audio>
-              <span class="ed__fs t-dim" data-audio-meta>${isFs(s.audio) ? "arquivo enviado" : esc(s.audio)}</span>
-            </div>
-            ${dropHTML("audio", { accept: "audio/*", label: "arraste um áudio (mp3, ogg, opus, wav…)" })}
-          </div>
-        </div>
-      </fieldset>`;
-    // pré-visualização (resolve fs: para blob)
-    resolveUrl(s.cover).then((u) => { const img = $('[data-res="cover"]', main); if (img) img.src = u; }).catch(() => {});
-    resolveUrl(s.audio).then((u) => { const a = $('[data-res="audio"]', main); if (a) a.src = u; }).catch(() => {});
-    if (isFs(s.audio)) fileMeta(s.audio).then((m) => { const el = $("[data-audio-meta]", main); if (el && m) el.textContent = `${m.name} · ${fmtSize(m.size)}`; });
-  };
-
-  ed.save = async () => {
-    try {
-      await term.task("gravando site/profile", saveProfile(ed.data));
-      ed.dirty = false;
-      await purge(ed);
-      ed.render();
-      term.print(`<span class="t-ok">✓</span> perfil publicado. recarregue o site para ver.`);
-    } catch { term.print(`<span class="t-err">não foi possível salvar.</span>`); }
-  };
-
-  const replace = (key, accept) => async ([f]) => {
-    if (!f) return;
-    if (!f.type.startsWith(accept)) return term.print(`<span class="t-err">${esc(f.name)}</span> não parece ser ${accept === "image/" ? "uma imagem" : "um áudio"}.`);
-    const ref = await upload(f);
-    if (!ref) return;
-    ed.trash.push(ed.data.song[key]);
-    ed.data.song[key] = ref;
-    ed.dirty = true;
-    ed.render();
-    await ed.save();
-  };
-  drops.cover = replace("cover", "image/");
-  drops.audio = replace("audio", "audio/");
-
-  main.oninput = (e) => {
-    const el = e.target.closest("[data-path]");
-    if (!el) return;
-    setPath(ed.data, el.dataset.path, el.value);
-    markDirty(ed);
-  };
-  main.onclick = (e) => { if (e.target.closest('[data-act="save"]')) ed.save(); };
-  ed.render();
-}
-
-/* ======================================================================
-   Views
-   ====================================================================== */
-async function openViews() {
-  const count = await term.task("lendo stats/views", readViews()).catch(() => 0);
-  main.innerHTML = `
-    <div class="ed__bar"><span class="ed__title">VIEWS <span class="t-dim">· contador global</span></span></div>
-    <div class="t-views">
-      <p class="t-dim">visitas totais (contadas uma vez por sessão do navegador)</p>
-      <p class="t-views__n" id="t-vn">${count}</p>
-      <form class="t-views__set" id="t-vset">
-        <label class="t-field ih">${icon("eye")}<span>definir</span><input name="n" type="number" min="0" step="1" value="${count}"></label>
-        <button class="t-btn t-btn--main ih" type="submit">${icon("check")}<span>aplicar</span></button>
-        <button class="t-btn ih" type="button" data-zero>${icon("refresh-cw")}<span>zerar</span></button>
-      </form>
-    </div>`;
-  const apply = async (n) => {
-    try { await term.task(`stats/views = ${n}`, resetViews(n)); $("#t-vn").textContent = n; }
-    catch { term.print(`<span class="t-err">não foi possível alterar.</span>`); }
-  };
-  $("#t-vset").addEventListener("submit", (e) => { e.preventDefault(); apply(Math.max(0, parseInt(new FormData(e.target).get("n"), 10) || 0)); });
-  $("[data-zero]", main).addEventListener("click", () => confirm("Zerar o contador?") && apply(0));
+  return `<button class="t-ico" type="button" data-act="${act}" data-i="${i}" ${j !== null ? `data-j="${j}"` : ""} ${disabled ? "disabled" : ""} aria-label="${act}">${glyph}</button>`;
 }

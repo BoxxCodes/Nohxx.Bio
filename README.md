@@ -29,7 +29,7 @@ data/storage.json         arquivos padrão (reserva do Firestore)
 data/hw-db.json           banco de CPUs/GPUs (índice relativo) usado no score de My Specs
 scripts/bench.js          acha a peça escrita nas specs, identifica a marca e calcula o score
 tools/sync-steam.mjs      gera data/steam.json a partir do perfil público
-.github/workflows/steam-sync.yml   roda o sync a cada 5 minutos
+.github/workflows/steam-sync.yml   confere a Steam a cada minuto (rodadas em corrente)
 ```
 
 ## Firebase
@@ -54,7 +54,7 @@ O bloco **Score** em My Specs (botão no topo, abre e fecha) é calculado sozinh
 
 O nome, a foto e o status (online, ausente, ocupado, jogando, offline) vêm de `data/steam.json`. A página relê o arquivo a cada minuto.
 
-- **Automático:** a GitHub Action `Steam sync` confere a Steam a cada 5 minutos e só faz commit quando algo muda (o GitHub pode atrasar execuções agendadas em alguns minutos).
+- **Automático:** a GitHub Action `Steam sync` fica de vigia: confere a Steam a cada minuto por ~5h40, só faz commit quando algo muda e, ao terminar, dispara a próxima rodada (o agendamento do GitHub atrasa muito, por isso não dá para depender só dele).
 - **Manual:** `node tools/sync-steam.mjs nohxx`
 
 O perfil Steam precisa estar público. Se o arquivo não carregar, o site usa `assets/avatar.gif`.

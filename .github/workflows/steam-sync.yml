@@ -2,13 +2,18 @@ name: Steam sync
 
 # Mantém data/steam.json (nome, avatar e status real: online / ausente / ocupado / jogando / offline)
 # igual ao perfil Steam. Só gera commit quando algo muda.
+#
+# O "schedule" do GitHub atrasa muito (na prática roda poucas vezes por dia), então cada execução
+# fica de vigia: confere a Steam a cada minuto por ~5h40 e, ao terminar, dispara a próxima.
+# O schedule continua só como reserva, caso a corrente pare.
 on:
   schedule:
-    - cron: "*/5 * * * *" # a cada 5 min (o GitHub pode atrasar alguns minutos)
+    - cron: "*/30 * * * *"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: steam-sync
@@ -17,20 +22,31 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node tools/sync-steam.mjs nohxx
-      - name: Commit se mudou
+      - name: Vigia o status (a cada minuto)
         run: |
-          if [ -n "$(git status --porcelain data/steam.json)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/steam.json
-            git commit -m "chore: sync Steam status"
-            git pull --rebase --autostash -q
-            git push
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          end=$(( $(date +%s) + 340 * 60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            node tools/sync-steam.mjs nohxx || echo "Steam indisponível agora"
+            if [ -n "$(git status --porcelain data/steam.json)" ]; then
+              git add data/steam.json
+              git commit -q -m "chore: sync Steam status"
+              if ! { git pull --rebase --autostash -q && git push -q; }; then
+                echo "push falhou; tenta de novo na próxima volta"
+                git rebase --abort 2>/dev/null || true
+              fi
+            fi
+            sleep 60
+          done
+      - name: Dispara a próxima rodada
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run steam-sync.yml --ref "${{ github.ref_name }}"

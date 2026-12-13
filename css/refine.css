@@ -1,0 +1,318 @@
+/* ==========================================================================
+   refine.css — camada de polimento (carregada por último em todas as páginas)
+   - visual um pouco mais limpo, sem perder o clima WD2 / Matrix
+   - hovers no estilo do Bonomo.bio (cor de cada marca, brilho, ícone que cresce)
+   - vidro líquido (vendor/liquid-glass) no menu lateral, botões do topo e About,
+     com borda de luz neutra
+   - animações mais suaves (entradas em cascata, molas leves)
+   Para voltar ao visual anterior, basta remover o <link> deste arquivo.
+   ========================================================================== */
+
+:root {
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --radius: 8px;
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------- fundo mais calmo ---------------- */
+.bg::before { opacity: 0.45; }               /* scanlines mais leves */
+.bg .rain { opacity: 0.42; }
+.bg video { transition: opacity 0.8s ease; }
+.bg__img { position: absolute; inset: 0; background: center / cover no-repeat; filter: brightness(0.55); }
+
+/* ---------------- topo: sem faixa pesada (o vidro precisa enxergar o fundo) ---------------- */
+.hud {
+  border-bottom: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent);
+  backdrop-filter: none;
+}
+.hud__clock { color: var(--grey-2); }
+
+/* ---------------- painéis: moldura mais leve ---------------- */
+.panel { border-radius: var(--radius); }
+.panel::before, .panel::after { width: 10px; height: 10px; border-width: 1px; border-color: rgba(255, 255, 255, 0.45); }
+.panel::before { border-top-left-radius: 4px; }
+.panel::after { border-bottom-right-radius: 4px; }
+.panel__bar { background: none; border-bottom-color: var(--line); color: var(--grey-2); }
+.panel__dots { display: none; }
+
+/* ---------------- tooltip mais suave ---------------- */
+[data-tip]::after {
+  border-radius: 6px;
+  background: rgba(242, 242, 242, 0.96);
+  transition: opacity 0.2s ease, transform 0.25s var(--soft);
+}
+
+/* ---------------- botões (fora do vidro) ---------------- */
+.btn { border-radius: 999px; border-color: var(--line-strong); }
+.btn:hover { transform: translateY(-1px); }
+
+/* ==========================================================================
+   Vidro líquido
+   Regras da biblioteca: o elemento .glass não tem fundo/blur próprios e
+   nenhum ancestral pode ter opacity/filter/clip-path/backdrop-filter.
+   ========================================================================== */
+.glass { isolation: isolate; }
+/* borda de luz neutra (branca); acende no hover */
+.glass::after {
+  content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  padding: 1px; border-radius: inherit;
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08) 34%,
+    rgba(255, 255, 255, 0) 58%, rgba(255, 255, 255, 0.28));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0.45; transition: opacity 0.35s ease;
+}
+.glass:hover::after, .glass:focus-visible::after, .glass.is-open::after { opacity: 1; }
+
+/* botões do topo em vidro */
+.hud .btn.glass {
+  border: 0; background: none; color: var(--white);
+  height: 38px; padding: 0 16px;
+  font-weight: 600;
+  transition: transform 0.35s var(--spring);
+}
+.hud .btn.glass.btn--icon { width: 38px; padding: 0; }
+.hud .btn.glass:hover { background: none; color: var(--white); transform: translateY(-1px); }
+.hud .btn.glass .ic { position: relative; z-index: 5; }
+.hud .btn.glass > span:not(.lg-layers) { position: relative; z-index: 5; }
+
+/* menu lateral em vidro (entra e sai só com transform) */
+html, body { overflow-x: clip; }
+.menu.glass {
+  top: 0; right: 0; bottom: 0;          /* altura toda, colado na borda direita */
+  width: min(320px, 86vw);
+  border: 0; border-radius: 26px 0 0 26px;
+  background: none; box-shadow: none; clip-path: none;
+  transform: translateX(calc(100% + 8px));
+  visibility: hidden;
+  transition: transform 0.55s var(--soft), visibility 0s 0.55s;
+}
+.menu.glass.is-open { transform: none; visibility: visible; transition: transform 0.6s var(--spring); }
+.menu.glass > :not(.lg-layers) { position: relative; z-index: 5; }
+.menu.glass .menu__head .x-btn { border-radius: 50%; }
+.menu.glass .menu__head .x-btn:hover { color: var(--white); filter: none; background: rgba(255, 255, 255, 0.1); }
+.menu.glass .menu__head { height: var(--header-h); padding: 0 14px 0 22px; border-bottom: 0; color: var(--white); }
+.menu.glass .menu__list { padding: 6px 12px; }
+.menu.glass .menu__list a { border-radius: 14px; color: var(--white); }
+.menu.glass .menu__list a span { color: var(--grey-3); }
+.menu.glass .menu__list a:hover { background: rgba(255, 255, 255, 0.1); color: var(--white); }
+.menu.glass .menu__list a:hover img { filter: grayscale(1) brightness(1.8); }
+.menu.glass .menu__foot { border-top: 0; padding: 18px 22px; }
+/* itens entram em cascata quando o menu abre */
+.menu.glass .menu__list a { opacity: 0; transform: translateX(14px); transition: opacity 0.3s ease, transform 0.45s var(--soft), background 0.2s, color 0.2s; }
+.menu.glass.is-open .menu__list a { opacity: 1; transform: none; }
+.menu.glass.is-open .menu__list a:nth-child(1) { transition-delay: 0.08s, 0.08s, 0s, 0s; }
+.menu.glass.is-open .menu__list a:nth-child(2) { transition-delay: 0.13s, 0.13s, 0s, 0s; }
+.menu.glass.is-open .menu__list a:nth-child(3) { transition-delay: 0.18s, 0.18s, 0s, 0s; }
+.menu.glass.is-open .menu__list a:nth-child(4) { transition-delay: 0.23s, 0.23s, 0s, 0s; }
+.menu.glass .menu__list a:hover { transform: translateX(-2px); }
+.menu-shade { background: rgba(0, 0, 0, 0.45); }
+
+/* About em vidro: o escurecido fica num ::before (o .modal não pode ter opacity) */
+.modal { opacity: 1; background: none; backdrop-filter: none; transition: visibility 0s 0.45s; }
+.modal.is-open { transition: none; }
+.modal::before {
+  content: ""; position: absolute; inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(4px) saturate(0.8); backdrop-filter: blur(4px) saturate(0.8);
+  opacity: 0; transition: opacity 0.3s ease;
+}
+.modal.is-open::before { opacity: 1; }
+.modal .panel { transform: translateY(18px) scale(0.96); transition: transform 0.5s var(--spring); }
+.modal:not(.is-open) .panel { visibility: hidden; }
+.modal.is-open .panel { transform: none; }
+.modal .panel.glass {
+  border: 0; border-radius: 26px; background: none; backdrop-filter: none; box-shadow: none;
+  --lg-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 30px 80px -24px rgba(0, 0, 0, 0.9);
+}
+/* camada de preenchimento do vidro: escura e fosca para o texto ficar legível */
+.modal .panel.glass > .lg-layers > .lg-fill { background: rgba(14, 14, 16, 0.42) !important; }
+.modal .panel.glass::after { inset: 0; width: auto; height: auto; border: 0; border-radius: inherit; opacity: 1; }
+.modal .panel.glass::before { display: none; }
+.modal .panel.glass > :not(.lg-layers) { position: relative; z-index: 5; }
+.modal .panel.glass .panel__bar { border-bottom: 0; padding: 16px 18px 0 22px; height: auto; }
+.modal .panel.glass .panel__body { padding: 14px 22px 22px; }
+
+/* mini player em vidro (sai com transform, sem opacity) */
+.mini.glass {
+  border: 0; background: none; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  opacity: 1; visibility: hidden;
+  transform: translateY(calc(100% + 30px));
+  transition: transform 0.5s var(--soft), visibility 0s 0.5s;
+}
+.mini.glass.is-open { transform: none; visibility: visible; transition: transform 0.55s var(--spring); }
+.mini.glass > :not(.lg-layers) { position: relative; z-index: 5; }
+.mini.glass .mini__play { background: rgba(255, 255, 255, 0.1) !important; }
+
+/* ==========================================================================
+   Perfil: menos ruído
+   ========================================================================== */
+.id__tag { color: var(--grey-1); }
+.avatar { border-radius: 10px; border-color: var(--line-strong); }
+.avatar img { border-radius: 7px; }
+.avatar::after { border-radius: 4px; }
+.badge { border-radius: 8px; border-color: var(--line); }
+.badge:hover, .badge.is-tap { transform: none; animation: none; }
+/* sem a barra de scanner subindo e descendo na foto */
+.avatar__scan { display: none; }
+.quote { border-left-width: 1px; border-left-color: var(--line-strong); background: none; color: var(--grey-3); padding: 6px 14px; }
+
+/* ==========================================================================
+   Links: hover no estilo do Bonomo.bio (cor da marca, sobe, brilha)
+   ========================================================================== */
+.tile {
+  --brand: 242, 242, 242;
+  grid-template-columns: auto 1fr auto;
+  border-radius: 10px; border-color: var(--line);
+  background: rgba(255, 255, 255, 0.025);
+  transition: background 0.3s ease, border-color 0.3s ease, transform 0.35s var(--spring), box-shadow 0.35s ease;
+}
+.tile::before { display: none; }
+.tile__idx { display: none; }
+.tile[href*="steamcommunity"] { --brand: 102, 192, 244; }
+.tile[href*="spotify"] { --brand: 30, 215, 96; }
+.tile[href*="discord"] { --brand: 88, 101, 242; }
+.tile[href*="github"] { --brand: 240, 246, 252; }
+.tile[href="configs.html"] { --brand: 242, 242, 242; }
+
+.tile img, .tile .tile__ic { transition: filter 0.3s ease, transform 0.35s var(--spring), opacity 0.3s; }
+.tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(var(--brand), 0.55);
+  background: rgba(var(--brand), 0.1);
+  box-shadow: 0 12px 28px -14px rgba(var(--brand), 0.65);
+}
+.tile:hover .tile__label { color: var(--white); }
+.tile:hover img { transform: scale(1.12); filter: grayscale(1) brightness(2) drop-shadow(0 0 6px rgba(var(--brand), 0.9)); }
+.tile:hover .tile__ic { transform: scale(1.12); color: var(--white); filter: drop-shadow(0 0 6px rgba(var(--brand), 0.9)); }
+.tile:hover .tile__go { color: rgb(var(--brand)); transform: translate(2px, -2px); }
+.tile[href="configs.html"]:hover .tile__go { transform: translateX(3px); }
+.tile:active { transform: translateY(0) scale(0.985); transition-duration: 0.12s; }
+
+/* ---------------- player ---------------- */
+.player { border-color: var(--line); background: rgba(0, 0, 0, 0.28); }
+.card__foot { justify-content: flex-start; }
+
+/* ---------------- BOXCODES: letras ondulando no hover (Bonomo.bio) ---------------- */
+.brand__word { display: inline-flex; }
+.brand__word i { display: inline-block; font-style: normal; }
+.brand:hover .brand__word i,
+.brand:focus-visible .brand__word i { animation: brand-wave 0.6s var(--soft) calc(var(--i) * 45ms) both; }
+@keyframes brand-wave {
+  30% { transform: translateY(-5px); }
+  60% { transform: translateY(1px); }
+  100% { transform: none; }
+}
+
+/* ==========================================================================
+   Animações: entrada do cartão em cascata (sem o corte "em degraus")
+   ========================================================================== */
+body.is-revealed .card { animation: card-rise 0.9s var(--soft) 0.12s forwards; }
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(22px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.card .panel__body > *, .links > .tile { opacity: 0; }
+body.is-revealed .card .panel__body > *, body.is-revealed .links > .tile { opacity: 1; }
+body.is-revealed .card .panel__body > * { animation: rise 0.7s var(--soft) backwards; }
+body.is-revealed .card .panel__body > :nth-child(1) { animation-delay: 0.30s; }
+body.is-revealed .card .panel__body > :nth-child(2) { animation-delay: 0.40s; }
+body.is-revealed .card .panel__body > :nth-child(3) { animation-delay: 0.46s; }
+body.is-revealed .card .panel__body > :nth-child(4) { animation-delay: 0.62s; }
+body.is-revealed .card .panel__body > :nth-child(5) { animation-delay: 0.70s; }
+body.is-revealed .links > .tile { animation: rise 0.6s var(--soft) backwards; }
+body.is-revealed .links > .tile:nth-child(1) { animation-delay: 0.50s; }
+body.is-revealed .links > .tile:nth-child(2) { animation-delay: 0.55s; }
+body.is-revealed .links > .tile:nth-child(3) { animation-delay: 0.60s; }
+body.is-revealed .links > .tile:nth-child(4) { animation-delay: 0.65s; }
+body.is-revealed .links > .tile:nth-child(5) { animation-delay: 0.70s; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* topo aparece junto com o cartão */
+.gate ~ .hud { transform: translateY(-12px); } /* só na index, enquanto a tela de entrada existe */
+.hud { transition: transform 0.8s var(--soft); }
+
+/* páginas internas: blocos entram em cascata */
+.grid > .panel, .stack > .panel, .bench { animation: rise 0.6s var(--soft) both; }
+.grid > .panel:nth-child(2), .stack > .panel:nth-child(2) { animation-delay: 0.06s; }
+.grid > .panel:nth-child(3), .stack > .panel:nth-child(3) { animation-delay: 0.12s; }
+.grid > .panel:nth-child(4), .stack > .panel:nth-child(4) { animation-delay: 0.18s; }
+.page-head { animation: rise 0.6s var(--soft) both; }
+
+/* camada de Specs/Storage: fade + leve zoom em vez das "fatias" */
+.sub { clip-path: none; transform: scale(0.985); transition: opacity 0.35s ease, transform 0.45s var(--soft), visibility 0s 0.45s; }
+.sub.is-open { transform: none; transition: opacity 0.35s ease, transform 0.5s var(--soft), visibility 0s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card .panel__body > *, .links > .tile { opacity: 1; }
+  .menu.glass .menu__list a { opacity: 1; transform: none; }
+}
+
+/* pré-visualização dentro do painel: sem cursor de link, sem animação longa */
+html.is-preview a { cursor: default; }
+html.is-preview .hud { pointer-events: none; }
+
+/* ícone do menu: vira "X" só com o menu aberto, girando no centro de cada linha */
+.hud [data-menu] .ic-menu line { transform-box: fill-box; transform-origin: center; }
+.hud [data-menu]:is(:hover, :focus-visible):not([aria-expanded="true"]) .ic-menu line { transform: none; opacity: 1; }
+
+/* ---------------- logo: as duas abas da tampa (divididas pela faixa) abrem no hover ----------------
+   Cada aba gira na própria dobradiça como em 3D, projetada na mesma isometria do ícone (bordas a ~30°):
+   a de trás (presa na borda de trás) abre ~80° para cima/esquerda; a da frente (presa na borda da
+   frente) abre ~115° para cima/direita. O ângulo é animado via @property; sem suporte, usa a versão simples. */
+.brand-box { flex: none; width: 30px; height: 30px; overflow: visible; color: #fafafa; transition: transform 0.5s var(--soft); }
+.brand-box use { fill: currentColor; stroke: currentColor; stroke-width: 1.064; }
+.brand-box .bx-under { fill: #050505; }
+.brand-box .bx-flap { transform-box: view-box; transition: transform 0.6s var(--spring); }
+.brand-box .bx-flap--back { transform-origin: 7.16px 13.09px; }   /* borda de trás (esquerda) */
+.brand-box .bx-flap--front { transform-origin: 28px 28.34px; }    /* borda da frente (direita) */
+.brand-box .bx-glow { fill: rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.2s ease; }
+.brand:is(:hover, :focus-visible) .brand-box { transform: translateY(-1px); }
+.brand:is(:hover, :focus-visible) .bx-flap--back { transform: rotate(-29.6deg) scaleY(-0.8) rotate(29.6deg); }
+.brand:is(:hover, :focus-visible) .bx-flap--front { transform: matrix(0.2887, 0.1171, -1.2521, 1.2061, 0, 0); }
+.brand:is(:hover, :focus-visible) .bx-glow { opacity: 0.42; transition: opacity 0.45s ease 0.12s; }
+
+@property --bx-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@supports (width: calc(1px * cos(0deg))) {
+  .brand-box .bx-flap {
+    /* fecha rápido e sem quicar */
+    transition: --bx-a 0.36s cubic-bezier(0.4, 0, 0.2, 1);
+    /* gira a aba em torno da dobradiça (eixo X da isometria); --bx-s escolhe o lado */
+    transform: matrix(
+      calc((1 + cos(var(--bx-a))) / 2),
+      calc((0.4939 * (cos(var(--bx-a)) - 1) + var(--bx-s) * sin(var(--bx-a))) / 1.739),
+      calc(0.8695 * (cos(var(--bx-a)) - 1) / 0.9878),
+      calc((1 + cos(var(--bx-a))) / 2 + var(--bx-s) * sin(var(--bx-a)) / 0.9878),
+      0, 0);
+  }
+  .brand-box .bx-flap--back { --bx-s: -1; }
+  .brand-box .bx-flap--front { --bx-s: 1; transition-delay: 0.04s; }
+  /* abre com mola: passa um pouco do ponto e assenta; a da frente vai logo depois da de trás */
+  .brand:is(:hover, :focus-visible) .bx-flap { transition: --bx-a 0.75s cubic-bezier(0.34, 1.4, 0.5, 1); }
+  .brand:is(:hover, :focus-visible) .bx-flap--back { --bx-a: 80deg; transform: matrix(
+      calc((1 + cos(var(--bx-a))) / 2),
+      calc((0.4939 * (cos(var(--bx-a)) - 1) + var(--bx-s) * sin(var(--bx-a))) / 1.739),
+      calc(0.8695 * (cos(var(--bx-a)) - 1) / 0.9878),
+      calc((1 + cos(var(--bx-a))) / 2 + var(--bx-s) * sin(var(--bx-a)) / 0.9878),
+      0, 0); }
+  .brand:is(:hover, :focus-visible) .bx-flap--front { --bx-a: 115deg; transition-delay: 0.07s; transform: matrix(
+      calc((1 + cos(var(--bx-a))) / 2),
+      calc((0.4939 * (cos(var(--bx-a)) - 1) + var(--bx-s) * sin(var(--bx-a))) / 1.739),
+      calc(0.8695 * (cos(var(--bx-a)) - 1) / 0.9878),
+      calc((1 + cos(var(--bx-a))) / 2 + var(--bx-s) * sin(var(--bx-a)) / 0.9878),
+      0, 0); }
+}
+
+/* ---------------- selo Steam: reflete o status real ---------------- */
+.sync__state { font-weight: 700; color: var(--grey-3); transition: color 0.3s; }
+.sync i { border-radius: 50%; }
+.sync[data-status="online"] .sync__state, .sync[data-status="in-game"] .sync__state { color: var(--white); }
+.sync[data-status="online"] i, .sync[data-status="in-game"] i { background: var(--white); border-color: var(--white); box-shadow: 0 0 8px var(--white); animation: sync-blink 1.6s steps(1, end) infinite; }
+.sync[data-status="away"] i, .sync[data-status="busy"] i { background: var(--grey-3); border-color: var(--grey-3); box-shadow: none; animation: none; }
+.sync[data-status="offline"] i { background: transparent; border-color: var(--grey-2); box-shadow: none; animation: none; }
+.sync[data-status="offline"] .sync__state { color: var(--grey-2); }

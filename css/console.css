@@ -251,3 +251,19 @@ html.term-lock { overflow: hidden; }
 /* ---------------- saída após login ---------------- */
 .term-overlay .term.is-leaving { animation: term-leave 0.42s steps(6) forwards; }
 @keyframes term-leave { to { clip-path: inset(50% 0 50% 0); filter: brightness(2); } }
+
+/* botões do login centralizados; Google com o logo oficial */
+.t-login .t-actions { justify-content: center; }
+.t-btn--google .g-logo { width: 16px; height: 16px; flex: none; }
+
+/* preenchimento automático do navegador: sem a faixa azul/cinza por cima do campo */
+.t-field input:-webkit-autofill,
+.t-field input:-webkit-autofill:hover,
+.t-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--white);
+  caret-color: var(--white);
+  -webkit-box-shadow: 0 0 0 1000px #050505 inset;
+  box-shadow: 0 0 0 1000px #050505 inset;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+.t-field input:autofill { background: transparent; }
